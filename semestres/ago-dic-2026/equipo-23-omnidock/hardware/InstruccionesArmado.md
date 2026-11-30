@@ -1,6 +1,10 @@
 # 🔌 Guía Completa de Ensamblaje y Cableado — OmniDock
 
-Esta guía documenta el armado mecánico y eléctrico definitivo de **OmniDock** con todos los valores reales probados en hardware, piso por piso (`P1 → P2 → P3 → P4`).
+Esta guía documenta el armado mecánico y eléctrico de **OmniDock** con los valores probados en hardware, piso por piso (`P1 → P2 → P3 → P4`).
+
+- Diagrama de conexiones: [`esquematico.png`](esquematico.png). Dónde va cada pieza dentro de la carcasa: [`../media/armado_3D_carcasa.png`](../media/armado_3D_carcasa.png).
+- Qué medir con el multímetro en cada etapa: [`GuiaConexion.md`](GuiaConexion.md).
+- Piezas para imprimir: [`stl/`](stl/).
 
 ---
 
@@ -8,17 +12,17 @@ Esta guía documenta el armado mecánico y eléctrico definitivo de **OmniDock**
 
 | Subsistema | Componente | Pin ESP32 | Alimentación | Notas / Circuito probado |
 |---|---|---|---|---|
-| **Monedas** | Barrera IR 0 — Presencia (5.0 mm, centro abajo) | **GPIO 13** (`D13`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
-| **Monedas** | Barrera IR 1 — $2, $5, $10 (21.85 mm, izquierda) | **GPIO 14** (`D14`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
-| **Monedas** | Barrera IR 2 — $5, $10 (24.1 mm, centro arriba) | **GPIO 26** (`D26`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
-| **Monedas** | Barrera IR 3 — Solo $10 (26.6 mm, derecha) | **GPIO 33** (`D33`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
-| **Billetes** | Barrera IR Ranura de Billetes | **GPIO 32** (`D32`) | `3.3 V` (`3V3`) | LED IR negro con **1 kΩ** a `3.3 V`; receptor transparente con **10 kΩ** a `3.3 V` (`ADC1`, umbral `1.00 V`) |
-| **Billetes** | Driver L298N (`IN1` / `IN2` / `ENA`) | **GPIO 18 / 19 / 21** | `5 V` en borne `12V` | Quitar jumper de `ENA`; dejar borne `5V` del L298N vacío |
+| **Monedas** | Barrera 0 — antes de la ventana de $1 | **GPIO 13** (`D13`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
+| **Monedas** | Barrera 1 — entre $1 y $2 | **GPIO 14** (`D14`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
+| **Monedas** | Barrera 2 — entre $2 y $5 | **GPIO 26** (`D26`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
+| **Monedas** | Barrera 3 — entre $5 y $10 | **GPIO 33** (`D33`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
+| **Billetes** | Barrera IR Ranura de Billetes | **GPIO 32** (`D32`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **10 kΩ** a `3.3 V` (`ADC1`). Medido: sin billete ≈ 0.7–0.9 V, con billete ≈ 2.6 V |
+| **Billetes** | Driver L298N (`IN1` / `IN2` / `ENA`) | **GPIO 18 / 19 / 21** | `5 V` en bornes `12V` y `5V` | Quitar el jumper de `ENA` y el de `5V-EN` |
 | **Bóveda** | Sensor Magnético Puerta (Reed MC-38) | **GPIO 15** (`D15`) | `GND` | Un cable a `D15` y el otro a `GND` (usa `PULL_UP` interno) |
 | **Bóveda** | Servomotor Seguro (MG90S) | **GPIO 2** (`D2`) | `5 V` | Cerrado/trabado = `duty 77`; Abierto = `duty 26` |
 | **Huella** | Lector Biométrico AS608 (`TX` / `RX`) | **GPIO 4 / 5** (`D4` / `D5`) | `3.3 V` (`3V3`) | `TX` del AS608 → `D4`; `RX` del AS608 → `D5`; `V` → `3.3 V`; `GND` → `GND` (`VA`, `TCH`, `D+`, `D-` libres) |
-| **Audio** | DFPlayer Mini (`RX` / `TX`) | **GPIO 27 / 25** (`D27` / `D25`) | `5 V` + cap `470–1000 µF` | `D27` → **1 kΩ** → `RX` (Pin 2); `D25` ← `TX` (Pin 3); Pin 1 a `5 V`; Pin 7 a `GND` |
-| **Cámara** | Freenove ESP32-S3 CAM + 3 LEDs blancos | Wi-Fi (`/stream` y `/capture`) | `5 V` | Pin `5V` y `GND` a la fuente; 3 LEDs blancos en paralelo con **100 Ω** cada uno a `5 V` |
+| **Audio** | DFPlayer Mini (`RX` / `TX`) | **GPIO 27 / 25** (`D27` / `D25`) | `5 V` + cap `100 µF` | `D27` → **1 kΩ** → `RX` (Pin 2); `D25` ← `TX` (Pin 3); Pin 1 a `5 V`; Pin 7 a `GND` |
+| **Cámara** | Freenove ESP32-S3 CAM + 3 LEDs blancos | Wi-Fi (`/stream` y `/capture`) | `5 V` | Pin `5V` y `GND` a la fuente. LED blancos en **GPIO 23**: cada uno con **220 Ω** a `5 V` y las patas negativas a `D23` (prenden con `0`) |
 
 ---
 
@@ -37,13 +41,13 @@ Coloca las **dos protoboards de 830 puntos juntas** (`165 × 110 mm`) dentro del
 
 ### 1.2 Componentes que van clavados en las protoboards (`P1`)
 1. **ESP32 DevKit V1 (Principal):**
-   * Pin **`VIN` (o `5V`)** → **Riel ROJO 1 (`+5 V`)**.
+   * Pin **`VIN` (o `5V`)** → **Riel ROJO 1 (`+5 V`)**, solo en el armado final. Mientras la tengas conectada por USB, deja este cable desconectado.
    * Pin **`GND`** → **Riel AZUL (`GND`)**.
    * Pin **`3V3`** → **Riel ROJO 2 (`+3.3 V`)**.
 2. **DFPlayer Mini (con la ranura microSD apuntando hacia arriba):**
    * **Pin 1 (`VCC`, arriba a la izquierda):** → **Riel ROJO 1 (`+5 V`)**.
    * **Pin 7 (`GND`, penúltimo abajo a la izquierda):** → **Riel AZUL (`GND`)**.
-   * **Capacitor electrolítico (`470–1000 µF`):** clavado justo al lado del DFPlayer entre el **Riel ROJO 1 (`+5 V`)** y el **Riel AZUL (`GND`)** (pata con franja `-` al azul `GND`).
+   * **Capacitor electrolítico de `100 µF`** (el de `1000 µF` va en la clema del cargador): clavado justo al lado del DFPlayer entre el **Riel ROJO 1 (`+5 V`)** y el **Riel AZUL (`GND`)** (pata con franja `-` al azul `GND`).
    * **Pin 2 (`RX`, segundo a la izquierda):** → resistencia de **`1 kΩ`** → pin **`D27`** de la ESP32.
    * **Pin 3 (`TX`, tercero a la izquierda):** → directo al pin **`D25`** de la ESP32.
    * **Pin 6 (`SPK_1`) y Pin 8 (`SPK_2`):** → 2 cables largos que subirán por el ducto trasero derecho hasta la bocina en `P4`.
@@ -53,8 +57,9 @@ Coloca las **dos protoboards de 830 puntos juntas** (`165 × 110 mm`) dentro del
      * Clava **4 resistencias de `100 Ω`** desde el **Riel ROJO 2 (`+3.3 V`)** a 4 filas libres; de ahí saldrán los 4 cables positivos para los **4 LEDs IR negros** del riel `P4b`.
      * Clava **4 resistencias de `100 kΩ`** desde el **Riel ROJO 2 (`+3.3 V`)** a 4 filas libres conectadas a **`D13`**, **`D14`**, **`D26`** y **`D33`**; de ahí saldrán los 4 cables de señal para los **4 fototransistores transparentes** del riel `P4b`.
    * **1 barrera de la ranura de billetes (`D32`):**
-     * Clava **1 resistencia de `1 kΩ`** desde el **Riel ROJO 2 (`+3.3 V`)** a una fila libre; de ahí sube el cable para el **LED IR negro** de la ranura de billetes en `P3`.
-     * Clava **1 resistencia de `10 kΩ`** desde el **Riel ROJO 2 (`+3.3 V`)** a una fila conectada a **`D32`**; de ahí sube el cable de señal para el **fototransistor transparente** de la ranura de billetes en `P3`.
+     * Clava **1 resistencia de `100 Ω`** desde el **Riel ROJO 2 (`+3.3 V`)** a una fila libre; de ahí sube el cable para el **LED IR negro** de la ranura de billetes en `P3`.
+     * Clava **1 resistencia de `10 kΩ`** desde el **Riel ROJO 2 (`+3.3 V`)** a una fila conectada a **`D32`**; de ahí sube el cable de señal para el **fototransistor transparente** de la ranura de billetes en `P3`. Con `100 kΩ` el receptor se satura y el billete casi no cambia el voltaje.
+     * Pon un capacitor de **`100 nF`** de `D32` a `GND`. En las barreras de monedas **no** va capacitor: una moneda rodando corta el haz solo 0.8–4 ms.
 
 ---
 
@@ -84,9 +89,9 @@ Coloca las **dos protoboards de 830 puntos juntas** (`165 × 110 mm`) dentro del
 
 1. **Bisel de la ranura (`P3c_bisel_ranura`, braille `"billete"`):**
    * Atorníllalo por fuera del frente de `P3` con **2 tornillos M3 × 10 mm**.
-2. **5.ª Barrera IR — Ranura de Billetes (`D32`, `1 kΩ` y `10 kΩ`):**
+2. **5.ª Barrera IR — Ranura de Billetes (`D32`, `100 Ω` y `10 kΩ`):**
    * **Abajo (en el orificio de `Ø 8 mm` de la plataforma, `x = -25, z = 66`):** coloca el **fototransistor transparente** mirando hacia arriba, al ras del piso para que el billete no se atore. Su pata negativa (`-`) va a `GND` y su pata positiva (`+`) baja por el ducto a la fila de **`D32` + resistencia de `10 kΩ` (`3.3 V`)**.
-   * **Arriba (en el soporte interior de la pared frontal, `x = -25, y = 30`):** fija el **LED IR negro** apuntando directo hacia abajo al orificio. Su pata positiva (`+`) baja a la **resistencia de `1 kΩ` (`3.3 V`)** y su pata negativa (`-`) a `GND`.
+   * **Arriba (en el soporte interior de la pared frontal, `x = -25, y = 30`):** fija el **LED IR negro** apuntando directo hacia abajo al orificio. Su pata positiva (`+`) baja a la **resistencia de `100 Ω` (`3.3 V`)** y su pata negativa (`-`) a `GND`.
 3. **Motor TT con llanta y Puente H L298N (`D18, D19, D21`):**
    * Fija el motor amarillo con la **abrazadera en U (`abrazadera_motor`)** y **2 tornillos M3 × 10 mm**.
    * Atornilla el **L298N** en sus 4 postes derechos con **4 tornillos M3 × 10 mm**.
@@ -94,7 +99,7 @@ Coloca las **dos protoboards de 830 puntos juntas** (`165 × 110 mm`) dentro del
    * Baja los cables del L298N por el ducto hacia `P1`:
      * Bornera **`12V`** → **Riel ROJO 1 (`+5 V`)**.
      * Bornera **`GND`** → **Riel AZUL (`GND`)**.
-     * Bornera **`5V`** → **vacía**.
+     * Bornera **`5V`** → **Riel ROJO 1 (`+5 V`)**, con el jumper `5V-EN` quitado (con 5 V de entrada el regulador del L298N no alcanza).
      * Pines (sin el jumper de `ENA`): **`IN1 → D18`**, **`IN2 → D19`**, **`ENA → D21`**.
 4. **Cámara Freenove ESP32-S3 CAM + 3 LEDs Blancos:**
    * Fija la **ESP32-S3 CAM** acostada junto a la pared divisoria de las monedas (donde enfoca de frente la zona en que la llanta detiene el billete).
@@ -102,7 +107,7 @@ Coloca las **dos protoboards de 830 puntos juntas** (`165 × 110 mm`) dentro del
    * Baja sus cables de energía por el ducto hacia `P1`:
      * Pin **`5V`** de la ESP32-S3 CAM → **Riel ROJO 1 (`+5 V`)**.
      * Pin **`GND`** de la ESP32-S3 CAM → **Riel AZUL (`GND`)**.
-     * **3 LEDs blancos:** cada LED con su propia resistencia de **`100 Ω`** conectada al **Riel ROJO 1 (`+5 V`)** y sus 3 patas negativas (`-`) al **Riel AZUL (`GND`)**.
+     * **3 LEDs blancos:** cada LED con su propia resistencia de **`220 Ω`** desde el **Riel ROJO 1 (`+5 V`)**, y sus 3 patas negativas (`-`) juntas al pin **`D23`**. Prenden con `0` (`LUZ_ENCENDIDA_EN_BAJO = True` en `config.py`) y solo cuando hay billete, para no deslumbrar al sensor de la ranura. Su cable negativo va aparte, no unido al GND de los LED IR.
 5. **Atornillar `P3` sobre `P2`:**
    * Pasa todos los cables de `P3` hacia abajo por el ducto trasero derecho, asienta `P3` sobre la bóveda `P2` y fíjalo con **4 tornillos M3 × 10 mm** desde adentro del techo de la bóveda `P2` (con la puerta abierta).
 

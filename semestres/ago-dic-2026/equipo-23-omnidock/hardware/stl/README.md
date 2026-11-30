@@ -6,7 +6,7 @@ Cada archivo `.stl` es **una pieza separada y ya orientada** para la impresora: 
 - **Boquilla:** 0.4 mm.
 - **Ancho de línea:** 0.45 mm.
 
-![Módulos P2, P3 y P4 en su orientación de impresión](vista_previa_modulos.png)
+![Módulos P2, P3 y P4 en su orientación de impresión](../../media/piezas_para_imprimir.png)
 
 ## Qué imprimir y cómo
 
@@ -86,11 +86,10 @@ Cada moneda rueda recargada en la placa y cae por **su** ventana al ducto de su 
 - **Cómo se cuenta:** la moneda cruza barreras mientras rueda; la última que cruzó dice dónde cayó. Solo la 0 = $1; hasta la 1 = $2; hasta la 2 = $5; las 4 = $10. Si ya no llega a la siguiente barrera en 1.2 s (`ESPERA_MONEDA_MS`), es que cayó. Las monedas pueden venir seguidas o repetidas: cada cruce se le da a la moneda más adelantada que aún no pasaba por ahí.
 - **Sensores:** LED IR de **5 mm** (cápsula negra) en los tubos del **frente** (Ø 5.3); fototransistor de **3 mm** (cápsula transparente) en los tubos de **atrás** (Ø 3.4). Los dos van **hasta el tope**: la pestaña de atrás del sensor topa con la punta del tubo y la punta queda escondida dentro del agujero (el LED, unos 0.5 mm antes del canal; el receptor, unos 2.5 mm detrás de la cara de la placa). Holgura de 0.3 mm en el LED y 0.4 mm en el receptor. Si alguno entra muy apretado, pasa una broca de 5.5 o 3.5 mm a mano. Una gota de silicón por fuera.
 - **Cables de los receptores:** detrás de cada tubo trasero hay un **ducto vertical cerrado** (interior de 4.4 × 2 mm), abierto por arriba y con una salida hacia atrás en la parte alta. El receptor se mete por el agujero de la pared de atrás del ducto (Ø 4.3: pasa su pestaña) hasta que la pestaña tope con el tubo; sus patas se doblan hacia arriba dentro del ducto y el cable sale por la salida de atrás. Los ductos quedan en los huecos entre ventanas, fuera del paso de las monedas (el más cercano, a 0.24 mm del borde de la ventana de $10, detrás de la placa), sobre las paredes divisorias de P4: no tocan a las monedas que caen. Sobre la barrera 0 la tapa queda a 1.7 mm: ahí saca el cable **por la salida de atrás**, no por encima. Usa cable delgado (de 26 a 28 AWG o una tira de cable plano). Los cables de los **LED del frente** quedan fuera del canal de las monedas: júntalos por fuera de la pared de enfrente con cinta o una gota de silicón y llévalos hasta el final de la rampa, rumbo al ducto de cables.
-- **Circuito por barrera (probado en hardware):** LED con **100 Ω** a 3.3 V y cátodo a GND; fototransistor con **100 kΩ** del GPIO a 3.3 V y emisor a GND (sin `PULL_UP` interno). Libre = `~0.02 V` (`0`), cortado = `~2.81 V` (`1`).
+- **Circuito por barrera (probado en hardware):** LED con **100 Ω** a 3.3 V y cátodo a GND; fototransistor con **100 kΩ** del GPIO a 3.3 V y emisor a GND (sin `PULL_UP` interno), sin capacitor. Libre = `~0.02 V` (`0`), cortado = `~2.81 V` (`1`).
 - **Colocar y pegar:** las patas apoyan en las repisas de P4 y dos **orejas** quedan a 0.4 mm de las paredes izquierda y derecha: el riel entra centrado y no se recorre. Pega en las repisas, bajo las patas, y entre las orejas y las paredes. La oreja izquierda es baja (4 mm) porque justo encima cae la moneda. Si no entra, lija la cara de afuera de las orejas.
 - **Impresión:** apoyado en su base, sin soportes. El techo de cada ventana es un puente de 22–30 mm: ventilador al 100 % y 25 mm/s.
 - **Prueba antes de pegar:** dentro de P4, sin pegamento, con `firmware/pruebas/prueba3_monedas.py`: 20 monedas de cada valor y luego varias seguidas.
-- **Ajuste:** si una moneda pasa de largo sin caer, sube el `len` de su ventana 0.5 mm en `COINS`; si gira o se atora, bájalo 0.5 mm.
 - **Barrera de la ranura de billetes (P3, GPIO 32 / ADC1):** 5.º par, con el receptor transparente desde abajo en el orificio de Ø 8 mm de la plataforma (`x = -25, z = 66`) y el LED negro arriba en el poste frontal (`x = -25, y = 30`). LED con **1 kΩ** y fototransistor con **10 kΩ**, para que el IR no atraviese el billete.
 
 ## Cableado
@@ -109,17 +108,6 @@ Cada moneda rueda recargada en la placa y cae por **su** ventana al ducto de su 
   - Con la puerta cerrada quedan a ~7 mm; el MC-38 los detecta hasta unos 15 mm.
 - **Protoboards:**
   - Van **dos de 830 puntos juntas** (165 × 110 mm), a lo ancho, dentro del marco bajo del zócalo, pegadas con su propia cinta.
-  - La MB102 va en el extremo izquierdo de la protoboard de atrás, con el jack hacia la ranura de la pared izquierda.
+  - La clema del cargador (con su capacitor de 1000 µF) va en el extremo izquierdo de la protoboard de atrás; el cable del cargador entra por la ranura de la pared izquierda.
   - Hay ~20 mm de alto libre sobre las protoboards: usa cables cortos y planos, no puentes en arco.
   - La parte de atrás del zócalo queda abierta para llegar al USB del ESP32 y a la microSD.
-
-## Cambiar medidas
-Todo sale de [`generar_stl.mjs`](generar_stl.mjs). Por ejemplo, para ajustar una ventana del riel, cambia su `h` o su `len` en `COINS` y vuelve a generar en una **carpeta aparte** (para no sobrescribir las piezas ya impresas y comparar antes de copiar):
-
-```bash
-cd hardware/carcasa3d/stl
-npm install
-node generar_stl.mjs salida_prueba
-```
-
-El generador revisa que cada pieza sea **un solo sólido cerrado** y que **quepa en la cama**. Además, el modelo se revisó armado: piezas y componentes (protoboards, motor, llanta, servo, lector, bocina, sensores, el paso del billete y una moneda de $10 rodando) no chocan entre sí, y la puerta abre unos 80° sin rozar. Si algo falla, avisa en lugar de escribir un archivo roto.
