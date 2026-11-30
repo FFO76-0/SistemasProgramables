@@ -15,7 +15,7 @@ lector = LectorHuellaAS608()
 if not lector.conectado():
     print("El lector no responde. Revisa V a 3.3 V, GND, TX->D4 y RX->D5.")
 else:
-    dato = input("Número de ID para guardar (Enter = solo probar): ").strip()
+    dato = input("Número de usuario para guardar, 1 a 99 (Enter = solo probar): ").strip()
     if dato:
         lector.registrar_huella(int(dato))
     print("Prueba: pon un dedo. Se detiene con Stop.")

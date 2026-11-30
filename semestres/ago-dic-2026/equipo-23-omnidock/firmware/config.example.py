@@ -38,4 +38,4 @@ LUZ_ENCENDIDA_EN_BAJO = True
 
 # Ranura de billetes (receptor con 10 kohm): reposo ~0.8 V, con billete ~2.6 V.
 # Al arrancar mide el reposo y pone el umbral este margen arriba (~1.6 V).
-MARGEN_IR_BILLETE_V = 0.90
+MARGEN_IR_BILLETE_V = 0.50

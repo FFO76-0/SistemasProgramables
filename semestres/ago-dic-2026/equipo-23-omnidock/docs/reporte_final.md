@@ -187,9 +187,9 @@ Un LED infrarrojo ilumina a un **fototransistor** colocado enfrente. Con luz, el
 - **Entrada:** foto de 160 × 120 de la ESP32-S3 CAM con los LED blancos prendidos. Se recorta la zona útil (descarta la llanta y la plataforma), calculada a partir de fotos de la ranura vacía.
 - **Características:** el vector del codificador BankNote-Net (`cv2.dnn`, ONNX) más un descriptor propio de color normalizado y bordes que no depende del brillo.
 - **Clasificador:** red neuronal pequeña en NumPy con 6 clases (`20`, `50`, `100`, `200`, `500`, `nada`), entrenada con aumento de datos (luz, ruido, desenfoque, giro y posición, imitando la cámara RGB565) y ejemplos "desconocidos" generados.
-- **Datos:** fotos de 3 billetes distintos por denominación, metidos de las 4 formas posibles, más ranura vacía y papeles (`python ia/calibrar.py capturar …`).
-- **Evaluación:** `calibrar.py entrenar` compara tres variantes (solo descriptor propio, solo BankNote-Net y ambas) con **billetes que no vio en el entrenamiento** y guarda la mejor en `servidor/ia/modelo_billetes.npz`. El criterio principal es **0 billetes equivocados**: un rechazo solo pide volver a meterlo.
-- **Decisión:** acepta solo si la probabilidad es ≥ 0.85, le gana por ≥ 0.35 a la segunda opción y la foto se parece a las del entrenamiento. Con ≥ 0.93 basta una foto; si no, avanza el billete y toma hasta 3.
+- **Datos:** fotos de 3 billetes distintos por denominación, metidos de las 4 formas posibles, más ranura vacía y papeles (`python ia/calibrar.py capturar …`), y 300 fotos sintéticas hechas con las imágenes oficiales de Banxico imitando el ángulo, el color y la luz de la cámara (`ia/sinteticas.py`).
+- **Evaluación:** `calibrar.py entrenar` compara cinco variantes (solo descriptor propio, solo BankNote-Net, ambas, BankNote-Net con más peso al color y el conjunto de las cuatro votando) con **billetes que no vio en el entrenamiento** y guarda la mejor en `servidor/ia/modelo_billetes.npz`. El criterio principal es **0 billetes equivocados**: un rechazo solo pide volver a meterlo.
+- **Decisión:** acepta solo si la probabilidad es ≥ 0.65, le gana por ≥ 0.15 a la segunda opción y la foto se parece a las del entrenamiento (lejanía ≤ 1.4). Con ≥ 0.93 basta una foto; si no, avanza el billete y toma hasta 3.
 
 ```python
 # servidor/ia/red_billetes.py — combina las fotos del mismo billete y decide
@@ -309,7 +309,9 @@ Impresa en 3D en PLA negro: 4 módulos apilables (zócalo con las protoboards, b
 | La ranura no detectaba el billete (subía 0.15 V) | Pull-up de 100 kΩ: el receptor seguía saturado con el papel | Pull-up de 10 kΩ: 0.7 V vacío, 2.6 V con billete |
 | Los LED blancos deslumbraban al sensor de la ranura | Estaban siempre prendidos | Pasaron al GPIO 23 y solo se prenden con billete |
 | Servo caliente y aviso de sobrecarga del USB | Pulso PWM activo contra el cerrojo (~1 A) | Se corta el pulso 450 ms después de moverlo; servo alimentado del cargador |
-| Falsos "huella denegada" | Una foto mala se tomaba como huella desconocida | Hasta 3 fotos; solo es rechazo si la foto es buena y no está registrada |
+| Falsos "huella denegada" | Una foto mala se tomaba como huella desconocida | Hasta 5 fotos; solo es rechazo si 3 fotos bien tomadas no coinciden con nadie |
+| La huella registrada no se reconocía si el dedo se apoyaba distinto | Solo había una plantilla por usuario y el nivel de seguridad de fábrica (3/5) | Cada usuario se guarda con 3 tomas (centro, punta y de lado, IDs n, n+100 y n+200) y el nivel de seguridad baja a 2/5 |
+| Billete fantasma: "billete no reconocido" sin meter nada | El cable del LED emisor de la ranura se soltó al acomodar los LED blancos; el receptor marcaba 3.3 V fijos | Se reconectó (reposo 1.26 V) y el margen quedó en 0.50 V, para detectar también billetes metidos a medias (~1.9 V) |
 | Reinicios por watchdog sin broker | `connect()` bloqueaba 12–15 s | Conexión MQTT no bloqueante y modo autónomo sin Wi-Fi |
 | Falsos contactos | Dupont flojos en patas de sensores | Cables soldados con termofil y guía de medición con multímetro |
 
@@ -332,14 +334,44 @@ Impresa en 3D en PLA negro: 4 módulos apilables (zócalo con las protoboards, b
 | Prueba | Resultado |
 |---|---|
 | Barreras de monedas (D13, D14, D26, D33) | Haz libre 0.01–0.09 V; con moneda ~2.8 V |
-| Ranura de billetes (D32) | Sin billete 0.71 V; con billete 2.61 V (diferencia 1.88 V); los LED blancos solo la cambian ~10 mV |
-| Lector de huella | Reconoce la huella registrada (ID 1) |
+| Ranura de billetes (D32) | Sin billete 1.2–1.3 V; con billete 2.4–2.5 V (diferencia 1.1 V); los LED blancos solo la cambian ~30 mV |
+| Lector de huella | Reconoce la huella registrada (3 tomas por usuario) aunque el dedo se apoye en otra posición; otro dedo se niega |
 | DFPlayer | 13 audios al volumen máximo |
 | Servo | Abre y cierra sin calentarse |
 | Pruebas de software (simuladas) | Monedas 33/33 escenarios, flujo de billete 5/5, servidor 9/9, luz 4/4 |
 
 ### 7.3 Inteligencia artificial
-✍️ *Pegar aquí el resumen de `python ia/calibrar.py entrenar` (aciertos, rechazos y equivocados con billetes no vistos) y de `probar`.*
+**Datos.** Se tomaron 204 fotos con la cámara montada en la alcancía: 3 billetes distintos de cada valor ($20, $50, $100, $200 y $500), metidos de las 4 formas posibles con 3 fotos cada vez, más 20 fotos de papeles y recibos y 4 de la ranura vacía. `python ia/calibrar.py entrenar` evalúa cada variante con **billetes que esa red nunca vio** (se deja fuera un billete de cada valor, 3 fotos por decisión).
+
+**Primer entrenamiento** (todas las fotos, criterio estricto: probabilidad ≥ 0.85 y ventaja ≥ 0.35):
+
+| Variante de red | Billetes bien | Rechazados | Equivocados |
+|---|---|---|---|
+| Solo descriptor propio (`propia`) | 43 / 60 | 13 | 4 |
+| Solo BankNote-Net (`preentrenada`) | 47 / 60 | 13 | 0 |
+| Ambas (`ambas`) | 48 / 60 | 11 | 1 |
+
+**Mejoras.** Al revisar las fotos, 32 no mostraban el billete (la llanta aún no lo llevaba bajo la cámara o entró chueco y solo se veían las monedas del depósito). Las que solo muestran monedas pasaron a la clase `nada`, para que la red aprenda a rechazar cuando el billete no está a la vista, y 5 con un pedazo de billete se descartaron. Además:
+- **Fotos sintéticas** (`servidor/ia/sinteticas.py`): 300 vistas generadas con las imágenes oficiales de Banxico, imitando la cámara (el billete se ve ~2.7 veces más grande que la imagen oficial, girado hasta ±25° y por cualquier extremo, con el tinte rosado de la cámara, la mancha de los LED y la sombra de la llanta tomadas de fotos reales). Solo se usan para entrenar; el examen es siempre con fotos reales.
+- **Variante `color`**: BankNote-Net más el descriptor de color con 1.5 veces más peso.
+- **Criterio flexible**: probabilidad ≥ 0.65, ventaja ≥ 0.15 y lejanía ≤ 1.4, elegido después de comparar cuatro niveles con y sin sintéticas.
+
+**Más fotos y nueva iluminación.** La prueba en vivo con ese modelo solo reconoció bien el billete de $500: muchas fotos se tomaban antes de que el billete llegara a la cámara y el reflejo de los LED quemaba el centro de la imagen. Se corrigió así:
+- Los LED se difuminaron con papel y se inclinaron para que su reflejo no llegue a la cámara.
+- El servidor revisa que el billete esté a la vista (al menos 30 % de la zona útil iluminada) y lo avanza hasta 6 veces hasta juntar 3 fotos útiles.
+- Se tomaron 4 rondas más de fotos, incluyendo el billete de $100 de la generación anterior, y se borraron a mano las fotos mal tomadas (billete equivocado, solo monedas o imagen quemada).
+
+**Entrenamiento final** (421 fotos reales de 45 billetes físicos + 300 sintéticas, criterio flexible; 147 decisiones de examen con billetes no vistos):
+
+| Variante de red | Billetes bien | Rechazados | Equivocados |
+|---|---|---|---|
+| Solo descriptor propio (`propia`) | 137 / 147 | 7 | 3 |
+| Solo BankNote-Net (`preentrenada`) | 139 / 147 | 6 | 2 |
+| Ambas (`ambas`) | 143 / 147 | 2 | 2 |
+| **BankNote-Net + color (`color`)** | **144 / 147** | **2** | **1** |
+| Conjunto de las 4 redes votando (`conjunto`) | 143 / 147 | 3 | 1 |
+
+Se eligió **`color`**: reconoce el **98 %** de los billetes que nunca vio (antes 78 %). Su único error fue un billete de $50 del que solo había 3 fotos, leído como $100 con confianza baja (0.66); en la alcancía una confianza así hace que el billete avance y se tome otra foto antes de decidir. El conjunto de redes no mejoró el resultado porque todas fallaron en ese mismo billete: el límite está en la cantidad de fotos de cada billete, no en el número de redes. Las pruebas de rechazo dieron **0 de 20** papeles y **0 de 31** fotos sin billete aceptados.
 
 ---
 

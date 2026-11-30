@@ -216,7 +216,7 @@ Abrir el archivo `interfaz/index.html` en el navegador e ingresar la dirección 
 - **Qué detecta:** billetes mexicanos de **$20, $50, $100, $200 y $500**, más una clase "nada" (ranura vacía, papel u objetos) para rechazar lo desconocido.
 - **Cómo toma decisiones:**
   - Toma **hasta 3 fotos** mientras el billete avanza (`STEP`), con los LED blancos prendidos.
-  - **Billete válido:** si la probabilidad es ≥ 0.85 y le gana por ≥ 0.35 a la segunda opción (con ≥ 0.93 basta una foto; si no, toma hasta 3), publica `PULL`, suma al saldo, anuncia la denominación por voz y guarda el evento en Firebase.
+  - **Billete válido:** si la probabilidad es ≥ 0.65 y le gana por ≥ 0.15 a la segunda opción (con ≥ 0.93 basta una foto; si no, toma hasta 3), publica `PULL`, suma al saldo, anuncia la denominación por voz y guarda el evento en Firebase.
   - **Billete rechazado:** si no alcanza la confianza o parece algo desconocido, publica `REJECT`, el motor lo devuelve y suena el aviso.
 - **Entrenamiento:** `python ia/calibrar.py capturar …`, `entrenar` y `probar` (pasos en `servidor/ia/LEEME.md`).
 
@@ -299,5 +299,5 @@ La base de datos se estructuró exactamente en tres colecciones principales dent
 2. **Pines UART en placa de 30 pines:** El diseño teórico utilizaba los GPIO 16 y 17 para el lector biométrico AS608, pero la tarjeta de desarrollo física de 30 pines no los exponía. Se solucionó reasignando el bus UART2 por software a los pines 5 y 4.
 3. **Monedas rodando muy rápido:** una moneda corta cada haz solo 0.8–4 ms, y midiendo en milisegundos se perdían. Las barreras se leen por interrupción y se miden en microsegundos (`time.ticks_us()`), aceptando pulsos desde 0.5 ms; la moneda vale según la última barrera que cruzó antes de caer.
 4. **Bloqueo Wi-Fi interno (`OSError`):** El ESP32 se bloqueaba frecuentemente al hacer reinicios suaves en Thonny o reconexiones. Se mitigó implementando una rutina en `main.py` que apaga y enciende la interfaz WLAN (`wlan.active(False)`) para limpiar el estado interno antes de conectar al broker.
-5. **Sensor de billetes saturado:** con 100 kΩ el receptor de la ranura no notaba el billete (subía apenas 0.15 V). Con 10 kΩ la diferencia es de 1.9 V (0.7 V vacío, 2.6 V con billete) y el umbral se calcula solo al arrancar.
+5. **Sensor de billetes saturado:** con 100 kΩ el receptor de la ranura no notaba el billete (subía apenas 0.15 V). Con 10 kΩ el billete sube 1.1–1.9 V sobre el reposo (1.2 V vacío, 2.4 V con billete) y el umbral (reposo + 0.50 V) se calcula solo al arrancar.
 6. **Servo caliente:** dejar el pulso PWM activo forzaba el servo contra el cerrojo (~1 A). Ahora se corta el pulso 450 ms después de moverlo.

@@ -46,9 +46,11 @@ python ia/calibrar.py capturar nada papel 20
 ```
 
 ## 3. Entrenar
+Opcional: pon las imágenes oficiales de Banxico en `ia/referencias/` (`20_Anv.png`, `20_Rev.png` … `500_Rev.png`, de las fichas de cada billete en banxico.org.mx). Con ellas se agregan 300 fotos sintéticas que imitan tu cámara (`ia/sinteticas.py`). No se suben al repositorio.
 ```powershell
 python ia/calibrar.py entrenar
 ```
+Revisa antes las fotos: si en alguna no se ve el billete (solo la plataforma o las monedas), muévela a `fotos_calibracion/nada/` con el nombre `sinbillete_….png`.
 
 Tarda unos 10 a 15 minutos. Compara tres redes (solo tus fotos, solo la preentrenada y las dos juntas) con **billetes que no vieron** y guarda la mejor. Lo importante es **0 EQUIVOCADOS**; un rechazo solo pide volver a meterlo.
 
@@ -57,7 +59,7 @@ Tarda unos 10 a 15 minutos. Compara tres redes (solo tus fotos, solo la preentre
 python ia/calibrar.py probar
 ```
 
-Luego arranca `mqtt_bridge.py` como siempre.
+Luego arranca `mqtt_bridge.py` como siempre. Para probar sin escribir en Firebase: `$env:OMNIDOCK_SIN_FIREBASE = "1"` antes de arrancarlo.
 
 ## Ajustes
 - `PROB_MINIMA` en `red_billetes.py`: más alta = menos errores y más rechazos.

@@ -282,7 +282,18 @@ class ReproductorDFPlayer:
 
 class LectorHuellaAS608:
     """Lector AS608. Cada respuesta se espera COMPLETA (encabezado + largo): con una
-    espera fija llegaba tarde o cortada y parecía que nunca había dedo."""
+    espera fija llegaba tarde o cortada y parecía que nunca había dedo.
+
+    Para que reconozca mejor:
+      - Cada usuario (ID 1 a 99) se guarda con TOMAS plantillas del mismo dedo en
+        distintas posiciones: ID, ID+100 e ID+200. Al buscar, cualquiera que coincida
+        cuenta como ese usuario (se devuelve ID % 100).
+      - Nivel de seguridad 2 de 5 (el de fábrica es 3): tolera dedos chuecos o secos.
+      - Solo niega el acceso si 3 fotos bien tomadas seguidas no coinciden con nadie."""
+
+    TOMAS = 3            # plantillas por usuario
+    SALTO_ID = 100       # separación entre las plantillas del mismo usuario
+    NIVEL_SEGURIDAD = 2  # 1 = más tolerante ... 5 = más estricto
 
     def __init__(self, uart_id=2, tx_pin=5, rx_pin=4):
         self.uart = UART(uart_id, baudrate=57600, tx=tx_pin, rx=rx_pin)
@@ -290,6 +301,10 @@ class LectorHuellaAS608:
         self.t_reintento = 0
         self.esperar_retiro = False  # no repetir la respuesta mientras no quiten el dedo
         time.sleep(0.2)
+        try:
+            self._codigo([0x0E, 0x05, self.NIVEL_SEGURIDAD])  # SetSysPara: nivel de seguridad
+        except Exception:
+            pass
 
     def _leer(self, n, t0, limite_ms):
         datos = b""
@@ -332,6 +347,16 @@ class LectorHuellaAS608:
     def conectado(self):
         return self._codigo([0x13, 0, 0, 0, 0]) == 0x00
 
+    def _buscar(self):
+        """Busca la huella del buffer 1: ID del usuario, -1 (no está) o None (error)."""
+        tope = self.SALTO_ID * self.TOMAS
+        r = self._cmd([0x04, 0x01, 0x00, 0x00, (tope >> 8) & 0xFF, tope & 0xFF])
+        if r and r[9] == 0x00 and len(r) >= 14:
+            return ((r[10] << 8) | r[11]) % self.SALTO_ID
+        if r and r[9] == 0x09:
+            return -1
+        return None
+
     def verificar_dedo(self):
         """None = no hay dedo (o la foto salió mal: se reintenta solo);
         -1 = huella que no está registrada; otro número = ID reconocido.
@@ -354,23 +379,26 @@ class LectorHuellaAS608:
             return None
         if c != 0x00 or self.esperar_retiro:
             return None
-        # Hasta 3 fotos: la primera puede salir cuando el dedo apenas toca el cristal.
-        for intento in range(3):
+        # Hasta 5 fotos; niega solo si 3 fotos bien tomadas no coinciden con nadie
+        # (la primera suele salir con el dedo apenas apoyado o chueco).
+        no_estan = 0
+        for intento in range(5):
             if intento:
-                time.sleep_ms(80)
+                time.sleep_ms(120)
                 if self._codigo([0x01]) != 0x00:
                     return None           # quitaron el dedo antes de leerlo: no es rechazo
             if self._codigo([0x02, 0x01]) != 0x00:
                 continue                  # foto borrosa o con poca huella: otra foto
-            r = self._cmd([0x04, 0x01, 0x00, 0x00, 0x00, 0xFF])  # buscar en IDs 0-255
-            if r and r[9] == 0x00 and len(r) >= 14:
+            r = self._buscar()
+            if r is not None and r >= 0:
                 self.esperar_retiro = True
-                return (r[10] << 8) | r[11]
-            if r and r[9] == 0x09:
-                self.esperar_retiro = True
-                return -1                 # la foto salió bien y NO está registrada
-            # sin respuesta o error de comunicación: otra foto
-        return None                       # no se logró una foto útil: no cuenta como rechazo
+                return r
+            if r == -1:
+                no_estan += 1
+                if no_estan >= 3:
+                    self.esperar_retiro = True
+                    return -1             # NO registrada
+        return None                       # no se logró decidir: no cuenta como rechazo
 
     def _esperar(self, codigo, alimentar, segundos):
         t0 = time.ticks_ms()
@@ -381,38 +409,71 @@ class LectorHuellaAS608:
             time.sleep_ms(100)
         return False
 
-    def registrar_huella(self, id_pos=1, alimentar=None):
-        """alimentar: función opcional que se llama mientras espera el dedo
-        (para que el watchdog no reinicie el ESP32 durante el registro)."""
-        alimentar = alimentar or (lambda: None)
-        if not self.conectado():
-            print("[AS608] El lector no responde. Revisa V a 3.3 V, GND, TX->D4 y RX->D5.")
-            return False
-        print(f"[AS608] Coloca el dedo en el lector para guardarlo en el ID {id_pos}...")
-        for intento in (1, 2):
+    def _leer_dedo(self, buffer, alimentar):
+        """Espera el dedo y lo convierte en el buffer (1 o 2). Hasta 4 intentos."""
+        for _ in range(4):
             if not self._esperar(0x00, alimentar, 20):
                 print("[AS608] Tiempo agotado esperando el dedo.")
                 return False
-            if self._codigo([0x02, intento]) != 0x00:
-                print("[AS608] No se leyó bien la huella. Intenta de nuevo con el dedo limpio y plano.")
-                return False
-            if intento == 1:
-                print("[AS608] Primera lectura bien. Retira el dedo...")
-                if not self._esperar(0x02, alimentar, 20):
-                    print("[AS608] No se retiró el dedo.")
-                    return False
-                time.sleep(0.5)
-                print("[AS608] Vuelve a colocar el MISMO dedo...")
-        alimentar()
-        if self._codigo([0x05]) != 0x00:
-            print("[AS608] No coincidieron las dos lecturas. Intenta de nuevo.")
+            if self._codigo([0x02, buffer]) == 0x00:
+                return True
+            print("[AS608] Lectura borrosa: apoya el dedo plano, sin moverlo...")
+            time.sleep_ms(300)
+        return False
+
+    def _retirar(self, alimentar):
+        if not self._esperar(0x02, alimentar, 20):
+            print("[AS608] No se retiró el dedo.")
             return False
-        if self._codigo([0x06, 0x01, (id_pos >> 8) & 0xFF, id_pos & 0xFF]) != 0x00:
-            print("[AS608] No se pudo guardar en la memoria del lector.")
-            return False
-        self.esperar_retiro = True  # que el mismo dedo no abra la bóveda al terminar
-        print(f"[AS608] ¡Huella registrada exitosamente en la posición #{id_pos}!")
+        time.sleep(0.4)
         return True
+
+    def registrar_huella(self, id_pos=1, alimentar=None):
+        """Guarda TOMAS plantillas del mismo dedo (ID, ID+100, ID+200), cada una con
+        2 lecturas. Entre toma y toma se apoya el dedo un poco distinto (centro,
+        punta, de lado) para que lo reconozca aunque no lo pongan igual.
+
+        alimentar: función opcional que se llama mientras espera el dedo
+        (para que el watchdog no reinicie el ESP32 durante el registro)."""
+        alimentar = alimentar or (lambda: None)
+        id_pos = int(id_pos) % self.SALTO_ID or 1
+        if not self.conectado():
+            print("[AS608] El lector no responde. Revisa V a 3.3 V, GND, TX->D4 y RX->D5.")
+            return False
+        posiciones = ("en el centro", "un poco más arriba (la punta)", "un poco de lado")
+        guardadas = 0
+        for t in range(self.TOMAS):
+            destino = id_pos + t * self.SALTO_ID
+            lista = False
+            for _ in range(3):
+                print("[AS608] Toma %d/%d: coloca el dedo %s..." % (t + 1, self.TOMAS, posiciones[t % 3]))
+                if not self._leer_dedo(1, alimentar):
+                    return guardadas > 0
+                print("[AS608] Bien. Retira el dedo...")
+                if not self._retirar(alimentar):
+                    return guardadas > 0
+                print("[AS608] Vuelve a colocar el MISMO dedo, en la misma posición...")
+                if not self._leer_dedo(2, alimentar):
+                    return guardadas > 0
+                alimentar()
+                if self._codigo([0x05]) == 0x00:
+                    lista = True
+                    break
+                print("[AS608] No coincidieron las dos lecturas. Repitamos esta toma.")
+                self._retirar(alimentar)
+            if not lista:
+                continue
+            if self._codigo([0x06, 0x01, (destino >> 8) & 0xFF, destino & 0xFF]) != 0x00:
+                print("[AS608] No se pudo guardar en la memoria del lector.")
+                return guardadas > 0
+            guardadas += 1
+            print("[AS608] Toma %d guardada (posición #%d)." % (t + 1, destino))
+            if t < self.TOMAS - 1:
+                print("[AS608] Retira el dedo...")
+                self._retirar(alimentar)
+        self.esperar_retiro = True  # que el mismo dedo no abra la bóveda al terminar
+        print("[AS608] ¡Huella del usuario #%d registrada con %d tomas!" % (id_pos, guardadas))
+        return guardadas > 0
 
     def borrar_todas_huellas(self):
         return self._codigo([0x0D], 2000) == 0x00
