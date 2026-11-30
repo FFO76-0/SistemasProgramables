@@ -442,72 +442,6 @@ function CartridgeAsm({ sensores = false } = {}) {
   return keep(m, [0, -1, 0], -TOPE_Y); // el ducto tampoco pasa de la altura de la tapa
 }
 
-/* ------------------------------------------------------------------------ */
-/* P4b — Riel medidor: mide el diámetro de la moneda por su altura           */
-/* ------------------------------------------------------------------------ */
-// Sin ventanas. Todas las monedas ruedan recargadas en la placa (15°), cruzan 4 haces
-// infrarrojos perpendiculares a la placa y caen por UNA salida al final, al 4.º ducto.
-//   presencia (5 mm de alto): la cortan todas, y entre dos monedas pegadas sí queda hueco.
-//   21.85 mm: de $2 en adelante. 24.1 mm: $5 y $10. 26.6 mm: solo $10.
-// Los haces de tamaño van a menos de 9 mm de la presencia: así dos monedas pegadas
-// no se mezclan (el firmware empareja los pulsos por su centro).
-const MED = {
-  gap: 4.2, // luz entre placa y pared en la zona de medición
-  u0: 88, // posición del haz de presencia a lo largo del riel
-  haces: [[0, 5.0], [-8.5, 21.85], [0, 24.1], [8.5, 26.6]], // [desfase en x, altura sobre el piso]
-  salida: [121, 155], // tramo sin placa: por aquí cae la moneda
-  hoyo_led: 5.3, // LED IR de 5 mm (cápsula negra), en la pared de enfrente
-  hoyo_receptor: 3.4, // fototransistor de 3 mm (cápsula transparente), en la placa de atrás
-  oreja_holgura: 0.4, // separación de las orejas de pegado contra las paredes de P4
-};
-function RielMedidor() {
-  const L = 164 / Math.cos((7 * Math.PI) / 180);
-  const S7 = Math.tan((7 * Math.PI) / 180);
-  const YF = -1.6 * Math.cos((15 * Math.PI) / 180);
-  const G = MED.gap, PT = 2.5, [s0, s1] = MED.salida;
-  const FIN = s1 + 3;
-  const alEnsamble = (m) => m.rotate([-15, 0, 0]).translate([0, 0, -3]);
-  const b0 = MED.u0 - 14.5, b1 = MED.u0 + 14.5; // bloque de sensores
-  // marco de la placa
-  let p = U(
-    B(0, FIN, -6, 40, -PT, 0),
-    B(0, L, -6, YF, -PT, 7),
-    B(56, FIN, -6, 40, G, G + 2.2), // pared recargada, paralela a la placa
-    B(s1, FIN, -6, 40, -PT, G + 2.2), // tope
-    B(b0, b1, -14, 34, -8.5, -PT + 0.1), // bloque de receptores
-    B(b0, b1, -14, 34, G, G + 8.5) // bloque de LED
-  );
-  p = p.subtract(B(s0, s1, YF, 60, -20, 0)); // salida: sin placa, el piso sigue hasta el ducto
-  for (const [dx, h] of MED.haces) {
-    const x = MED.u0 + dx, y = YF + h;
-    p = p.subtract(U(
-      cylZ(x, y, -12, -2.2, MED.hoyo_receptor / 2), cylZ(x, y, G + 2.2, G + 12, MED.hoyo_led / 2), // alojamientos
-      B(x - 0.8, x + 0.8, y - 0.4, y + 0.4, -3, 0.1), // rendija del receptor 1.6 × 0.8
-      B(x - 0.8, x + 0.8, y - 0.8, y + 0.8, G - 0.1, G + 3) // rendija del LED 1.6 × 1.6
-    ));
-  }
-  let m = alEnsamble(p);
-  // entrada: pared vertical bajo la ranura de la tapa y transición suave a la pared recargada
-  const rebV = B(33.9, 34, -3, TOPE_Y, PARED_Z, PARED_Z + PARED_T);
-  const rebL = alEnsamble(B(56, 56.1, YF - 1, 31, G, G + 2.2));
-  const bisel = B(-1, 33, -1.25, 1.25, -1.25, 1.25).rotate([45, 0, 0]).translate([0, TOPE_Y, PARED_Z]);
-  m = U(m, B(0, 34, -6, TOPE_Y, PARED_Z, PARED_Z + PARED_T).subtract(bisel), hull(rebV, rebL));
-  m = U(m, B(0, L, -3, -0.3, 3, 5), B(-2.5, 0.2, -3, -0.3, -4.8, 5), B(L - 0.2, L + 6.5, -3, -0.3, -4.8, 5));
-  // Orejas de pegado: una pared en cada extremo que queda a 0.4 mm de la pared de P4.
-  // Centran el riel, dan dónde poner pegamento y no dejan que se recorra.
-  // (el riel va girado 7°: x del ensamble = -84 + x·cos7 + y·sin7; la izquierda no pasa de
-  // x = -1 y es baja (4 mm): justo encima cae la moneda pegada a la orilla de la ranura)
-  const C7 = Math.cos((7 * Math.PI) / 180), S7r = Math.sin((7 * Math.PI) / 180), OY = 12;
-  const pared = 87.8 - MED.oreja_holgura;
-  const ox0 = (84 - pared + 3 * S7r) / C7, ox1 = (84 + pared - OY * S7r) / C7;
-  m = U(m, B(ox0, -1.0, -3, 4, -4.8, 5), B(-2.5, -0.9, -3, -0.3, -4.8, 5), B(L - 0.2, ox1, -3, OY, -4.8, 5));
-  m = m.subtract(alEnsamble(B(-1, s1, YF, 60, 0.001, 1.2))); // despeja el canal junto a la placa
-  m = keep(m, [0, 1, 0], -3);
-  // el riel baja 7°: la tapa queda cada vez más lejos, así que el techo puede subir con x
-  m = keep(m, [S7, -1, 0], -(TOPE_Y - 0.2));
-  return keep(m, [0, -1, 0], -33);
-}
-
 // Marco histórico (base girada 15°) que usan los scripts de revisión y de vistas.
 function Cartridge() {
   return CartridgeAsm().rotate([15, 0, 0]);
@@ -691,4 +625,4 @@ console.log(`TOTAL (sólido, sin contar relleno): ${total.toFixed(0)} g de PLA`)
 const IS_MAIN = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (IS_MAIN) main();
 
-export { Manifold, B, cylY, cylZ, cylX, U, keep, onCh, toPrint, P1, P2, Door, P3, P4, Cartridge, CartridgeAsm, RielMedidor, MED, Lid, BezelSlot, BezelFinger, CameraArm, MotorClamp, ServoPads, SpeakerBar, COINS, RAIL_C, TAN7, HT, LID0, CH_IN, CH_OUT, SPK_X, FP_X, TV, TW };
+export { Manifold, B, cylY, cylZ, cylX, U, keep, onCh, toPrint, P1, P2, Door, P3, P4, Cartridge, CartridgeAsm, Lid, BezelSlot, BezelFinger, CameraArm, MotorClamp, ServoPads, SpeakerBar, COINS, RAIL_C, TAN7, HT, LID0, CH_IN, CH_OUT, SPK_X, FP_X, TV, TW };

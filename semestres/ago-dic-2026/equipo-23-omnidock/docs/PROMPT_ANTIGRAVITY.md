@@ -18,7 +18,7 @@ Soy estudiante (Sistemas Programables, ISC TecNM León, ago-dic 2026, equipo 23)
 
    Úsalas para configurar, probar y diagnosticar. Puedes cambiar `config.py` cuando te lo pida. **Déjalas solo en esos archivos:** no las escribas en el código, README, `config.example.py`, commits ni páginas o servicios externos. Si agregas una opción a `config.py`, agrégala a `config.example.py` con un valor de ejemplo.
 4. **Las piezas 01, 02, 03, 04, 05, 07 y 08 ya están impresas: no cambies su geometría.** Si tocas `generar_stl.mjs`, comprueba que esos STL salgan idénticos byte a byte. La única pieza por definir/imprimir es el riel (06).
-5. **No uses lo que está en `hardware/carcasa3d/stl/descartados/`.**
+5. **Las únicas piezas válidas son las de `hardware/carcasa3d/stl/` (01 a 09).** Las versiones viejas del riel se borraron.
 6. **Sé honesto.** Separa siempre lo *probado en el hardware*, lo *simulado* y lo *supuesto*. Nunca digas "ya funciona" sin una prueba real. Si te equivocaste, dilo.
 7. **No adivines el hardware.** Si algo falla, dame una prueba corta para Thonny, dime cómo leer el resultado y espera mi respuesta.
 8. Cambios chicos y enfocados. Lee el archivo antes de editarlo y verifica después (compila y simula). No reescribas lo que funciona.
