@@ -1,5 +1,11 @@
 # Guía de conexión eléctrica de OmniDock (armado desde cero)
 
+> **Proyecto:** OmniDock — Alcancía Inteligente  
+> **Archivo:** `GuiaConexion.md`  
+> **Objetivo:** Conexión eléctrica etapa por etapa y valores que debe marcar el multímetro.  
+> **Equipo:** Israel Domínguez Zendejas (23240380), Jesús Fernández Olmos (23240357), Emilio Uriel Rocha Manzano (23240356)  
+> **Materia:** Sistemas Programables — ISC TecNM León · **Semestre:** ago-dic-2026
+
 Arma **una etapa a la vez**. Al terminar cada etapa mide lo que dice su tabla y **no pases a la siguiente** hasta que todo quede en rango. Si algo falla, sabrás que está en lo último que conectaste.
 
 ## Antes de empezar
@@ -33,8 +39,8 @@ Arma **una etapa a la vez**. Al terminar cada etapa mide lo que dice su tabla y 
 | 14 | Barrera 1 ($1 → $2) | igual |
 | 26 | Barrera 2 ($2 → $5) | igual |
 | 33 | Barrera 3 ($5 → $10) | igual |
-| 32 | Barrera de la ranura de billetes (ADC) | ver etapa 4 |
-| 23 | Base del transistor de los LED blancos | 1 kΩ en serie |
+| 32 | Barrera de la ranura de billetes (ADC) | receptor con 10 kΩ y 100 nF |
+| 23 | Patas negativas de los 3 LED blancos | prenden con 0; 220 Ω por LED desde 5 V |
 | 18 / 19 | L298N IN1 / IN2 | |
 | 21 | L298N ENA | **quita el jumper de ENA** |
 | 2 | Señal del servo MG90S (naranja) | |
@@ -94,50 +100,37 @@ Si siempre marca ~3.3 V: el receptor está al revés, el LED no apunta o el LED 
 
 ## Etapa 4 · Barrera de la ranura de billetes (GPIO 32)
 
-Aquí estaba la falla principal: el billete solo subía **+25 a +61 mV**. Tiene dos causas.
-1. **El papel deja pasar el infrarrojo.** Con un LED muy fuerte (100 Ω) y un pull-up enorme (100 kΩ), el receptor sigue saturado aunque el billete tape la luz.
-2. La llanta frena el billete en la orilla del hoyo, así que el billete solo tapa una parte.
+El papel deja pasar parte del infrarrojo. Con el pull-up de 100 kΩ el receptor seguía saturado aunque hubiera billete, y el voltaje solo subía 0.15 V. Con **10 kΩ** el receptor necesita más luz para bajar el voltaje, así que el billete sí se nota: sube **1.9 V**.
 
-**Arreglo eléctrico:** el LED más débil y el pull-up más chico. Así el receptor sí nota cuando el papel tapa la luz.
-- **LED negro:** 3.3 V → **1 kΩ** (si no tienes, 470 Ω) → LED → GND.
+- **LED negro:** 3.3 V → **100 Ω** → LED → GND.
 - **Receptor:** GPIO 32 → **10 kΩ** a 3.3 V. Emisor a GND.
-- Si tienes un **potenciómetro de 10 kΩ o 50 kΩ**, úsalo como pull-up. Es lo más fácil para ajustar.
-- Rodea el receptor con un **tubito negro**: termofil negro o cinta de aislar, unos 5 mm más alto que la patita. Así solo le llega la luz de su LED y no la de los LED blancos ni la del cuarto.
-- Aquí sí va un capacitor de **100 nF (104)** del GPIO 32 a GND, porque los billetes son lentos.
+- Capacitor de **100 nF (104)** del GPIO 32 a GND. Los billetes son lentos, así que aquí sí conviene.
+- Opcional: un **tubito negro** (termofil o cinta) alrededor del receptor, para que solo le llegue la luz de su LED.
 
-| Qué medir (D32 a GND) | Correcto |
+| Qué medir (D32 a GND) | Correcto (medido en la alcancía) |
 |---|---|
-| Sin billete | **0.1 – 0.6 V** |
-| Billete metido hasta topar con la llanta | **mayor de 1.5 V** (al menos 1 V más que sin billete) |
-| Sin billete y con los LED blancos prendidos | casi igual que sin billete |
+| Sin billete | **0.7 – 0.9 V** |
+| Billete metido hasta topar con la llanta | **≈ 2.6 V** |
+| Sin billete y con los LED blancos prendidos | casi igual que sin billete (cambia ~10 mV) |
 
-**Cómo ajustar:**
-- Si **sin billete** marca más de 0.8 V, da más luz: baja la resistencia del LED (1 kΩ → 470 Ω) o baja el pull-up.
-- Si **con billete** no sube de 1.5 V, da menos luz: sube la resistencia del LED (1 kΩ → 2.2 kΩ) o sube el pull-up (10 kΩ → 22 kΩ).
-- Anota los valores finales. Con ellos ajustamos el umbral en el código.
+El programa mide el reposo al arrancar y pone el umbral **0.90 V** arriba (`MARGEN_IR_BILLETE_V` en `config.py`), unos 1.6 V. Para revisarlo usa `firmware/pruebas/prueba4_billete.py`. **No arranques la placa con un billete en la ranura**: tomaría ese voltaje como reposo.
 
 ## Etapa 5 · LED blancos de la cámara (GPIO 23)
 
-Un pin da como máximo ~20 mA, y los 3 LED piden ~55 mA. Por eso van con un transistor NPN: 2N2222, BC547, 2N3904 o S8050.
-- **GPIO 23** → 1 kΩ → **base**.
-- **Emisor** → GND.
-- Cada LED: **5 V → 100 Ω → pata larga**. La **pata corta va al colector**, no a GND.
+Los 3 LED se prenden solo cuando hay un billete, para la foto. En esta alcancía se controlan **por el lado negativo**:
+- Cada LED: **5 V → 220 Ω → pata larga**.
+- Las 3 **patas cortas juntas → GPIO 23**.
+- Prenden con el pin en **0** y se apagan con **1**. Por eso `config.py` tiene `LUZ_ENCENDIDA_EN_BAJO = True`.
+- Su cable negativo va **aparte**: no lo unas al GND de los LED IR de las monedas.
+- Con 220 Ω cada LED toma unos 8 mA (≈ 25 mA en total, dentro de lo que aguanta el pin). No uses resistencias más chicas.
 
-Los negativos de los LED blancos deben quedar **separados** del GND de los LED IR.
-
-Estos son los pines típicos con la cara plana del transistor hacia ti:
-- 2N2222 y 2N3904: E-B-C.
-- BC547: C-B-E.
-
-Revísalo en su hoja de datos.
+Si prefieres más luz, se puede usar un transistor NPN (GPIO 23 → 1 kΩ → base, emisor a GND, patas cortas al colector, 100 Ω por LED). En ese caso los LED prenden con 1: cambia `LUZ_ENCENDIDA_EN_BAJO` a `False`.
 
 | Qué medir | Cómo | Correcto |
 |---|---|---|
-| Apagado | Lleva la resistencia de base a GND. Mide el colector a GND. | ≈ 5 V y LED apagados |
-| Prendido | Lleva la resistencia de base a 3.3 V (prueba) | colector **menor de 0.3 V** y los 3 LED prendidos |
-| Corriente por LED | Voltaje en cada resistencia de 100 Ω | **1.5 – 2.0 V** (15 – 20 mA) |
-
-Al final, regresa la resistencia de base al GPIO 23.
+| Prenden y apagan | `firmware/pruebas/prueba2_luz_blanca.py` | 5 veces prendidos 2 s y apagados 2 s |
+| Corriente por LED | Voltaje en cada resistencia de 220 Ω, prendidos | **1.6 – 1.9 V** |
+| Apagados | Voltaje en cada resistencia de 220 Ω | ≈ 0 V |
 
 ## Etapa 6 · Motor TT con L298N
 

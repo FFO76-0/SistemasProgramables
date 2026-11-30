@@ -1,5 +1,11 @@
 # Hardware — OmniDock
 
+> **Proyecto:** OmniDock — Alcancía Inteligente  
+> **Archivo:** `README.md`  
+> **Objetivo:** Índice de la carpeta de hardware y lista de componentes.  
+> **Equipo:** Israel Domínguez Zendejas (23240380), Jesús Fernández Olmos (23240357), Emilio Uriel Rocha Manzano (23240356)  
+> **Materia:** Sistemas Programables — ISC TecNM León · **Semestre:** ago-dic-2026
+
 | Archivo | Qué tiene |
 |---|---|
 | [`esquematico.png`](esquematico.png) | Diagrama de conexiones: cada componente, su GPIO, los rieles de 5 V / 3.3 V / GND y los capacitores |

@@ -6,7 +6,7 @@
 ![Semestre](https://img.shields.io/badge/semestre-ago--dic--2026-blue)
 ![Materia](https://img.shields.io/badge/materia-Sistemas%20Programables-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-ESP32%20%7C%20MicroPython-green)
-![Version](https://img.shields.io/badge/Version%20Documento-V3.0-green)
+![Version](https://img.shields.io/badge/versi%C3%B3n-entrega%20final-green)
 
 > **Semestre:** ago-dic-2026  
 > **Materia:** Sistemas Programables — ISC TecNM León  
@@ -95,7 +95,8 @@ equipo-23-omnidock/
 │   └── README.md          ← Documentación frontend
 ├── media/                 ← Diagrama 2D, armado 3D, vistas de la carcasa y fotos del prototipo
 ├── docs/
-│   └── HAL.md             ← Mapeo de pines hardware
+│   ├── HAL.md             ← Mapeo de pines hardware
+│   └── reporte_final.md   ← Reporte final (se exporta a reporte_final.pdf)
 └── README.md              ← Este documento
 ```
 
@@ -150,13 +151,14 @@ El sistema utiliza un **Broker Mosquitto Local** (PC del equipo) para máxima ve
 | 9 | Reproductor MP3 DFPlayer Mini | Actuador audio | 1 | $63 |
 | 10 | Altavoz pequeño 8 Ω, 3 W | Actuador audio | 1 | $45 |
 | 11 | Tarjeta microSD 8 GB | Almacenamiento | 1 | $85 |
-| 12 | Módulo de fuente MB102 | Energía | 1 | $135 |
-| 13 | Fuente / eliminador de corriente | Energía | 1 | $140 |
-| 14 | Protoboard de 830 puntos | Conectividad | 2 | $150 |
-| 15 | Cables Dupont surtidos | Conectividad | 1 paquete | $55 |
-| 16 | Rollo de filamento PLA negro 1 kg (carcasa impresa en 3D) | Carcasa | 1 rollo | $280 |
-| 17 | Tornillería M3 (30 M3×10 + 1 M3×50) | Carcasa | 1 juego | $45 |
-| **Total** | | | | **$2,093 MXN** |
+| 12 | Cargador 5 V / 3 A con clema (alimenta toda la alcancía) | Energía | 1 | $140 |
+| 13 | Protoboard de 830 puntos | Conectividad | 2 | $150 |
+| 14 | Cables Dupont surtidos | Conectividad | 1 paquete | $55 |
+| 15 | Rollo de filamento PLA negro 1 kg (carcasa impresa en 3D) | Carcasa | 1 rollo | $280 |
+| 16 | Tornillería M3 (30 M3×10 + 1 M3×50) | Carcasa | 1 juego | $45 |
+| **Total** | | | | **$1,958 MXN** |
+
+Además: resistencias (100 Ω, 220 Ω, 1 kΩ, 10 kΩ y 100 kΩ), capacitores (1000 µF, 100 µF y 100 nF) y 3 LED blancos.
 
 ### Cumplimiento de requisitos de la materia
 
@@ -181,19 +183,27 @@ Conexión paso a paso y valores a medir: [`hardware/GuiaConexion.md`](hardware/G
 
 ## 💻 Software y Firmware
 
-**1. Requisitos del servidor Python:**
+**1. Requisitos del servidor Python (Python 3.10 o más nuevo):**
 ```bash
 pip install -r servidor/requirements.txt
+```
+
+**Broker Mosquitto local (puertos 1883 y 8884 WebSockets):** crea el usuario una vez y arráncalo desde `servidor/mosquitto/` (detalles en [`servidor/mosquitto/LEEME.md`](servidor/mosquitto/LEEME.md)):
+```bash
+cd servidor/mosquitto
+mosquitto_passwd -c passwd omnidock
+mosquitto -c omnidock.conf -v
 ```
 
 **2. Cargar el firmware en la ESP32 y ESP32-CAM S3:**
 Crear el archivo `firmware/config.py` (basado en `config.example.py`) con la red WiFi local y la IP del Broker Mosquitto. Cargar `main.py`, `config.py` y la carpeta `hal/` con `dispositivos.py` en la ESP32 principal; y `cam_s3.py` (como main.py) junto a `config.py` en la ESP32-CAM S3. Para revisar cada componente por separado están `firmware/pruebas/prueba1_sensores.py` a `prueba8_huella.py` (se corren en Thonny).
 
-**3. Ejecutar el servidor puente (IA + Firebase):**
+**3. Ejecutar el servidor puente (IA + Firebase):** pon `credenciales_firebase.json` (cuenta de servicio de Firebase) dentro de `servidor/` y, en otra terminal:
 ```bash
 cd servidor
 python mqtt_bridge.py
 ```
+La IA usa el modelo `servidor/ia/modelo_billetes.npz`, que se entrena con fotos de la propia cámara (`python ia/calibrar.py capturar …`, `entrenar` y `probar`; pasos en [`servidor/ia/LEEME.md`](servidor/ia/LEEME.md)).
 
 **4. Abrir la interfaz web:**
 Abrir el archivo `interfaz/index.html` en el navegador e ingresar la dirección `ws://[TU_IP]:8884` para conectar el dashboard mediante WebSockets.
@@ -206,7 +216,7 @@ Abrir el archivo `interfaz/index.html` en el navegador e ingresar la dirección 
 - **Qué detecta:** billetes mexicanos de **$20, $50, $100, $200 y $500**, más una clase "nada" (ranura vacía, papel u objetos) para rechazar lo desconocido.
 - **Cómo toma decisiones:**
   - Toma **hasta 3 fotos** mientras el billete avanza (`STEP`), con los LED blancos prendidos.
-  - **Billete válido:** si la probabilidad es alta (≥ 0.85, o ≥ 0.93 con una sola foto) y le gana con margen a la segunda opción, publica `PULL`, suma al saldo, anuncia la denominación por voz y guarda el evento en Firebase.
+  - **Billete válido:** si la probabilidad es ≥ 0.85 y le gana por ≥ 0.35 a la segunda opción (con ≥ 0.93 basta una foto; si no, toma hasta 3), publica `PULL`, suma al saldo, anuncia la denominación por voz y guarda el evento en Firebase.
   - **Billete rechazado:** si no alcanza la confianza o parece algo desconocido, publica `REJECT`, el motor lo devuelve y suena el aviso.
 - **Entrenamiento:** `python ia/calibrar.py capturar …`, `entrenar` y `probar` (pasos en `servidor/ia/LEEME.md`).
 
@@ -228,6 +238,8 @@ Dashboard de **alto contraste y lectura sencilla** ubicado en `interfaz/index.ht
 ---
 
 ## 🎥 Demostración
+
+**Reporte final:** [`docs/reporte_final.md`](docs/reporte_final.md)
 
 **Video de demostración (YouTube):** [▶️ Canal Oficial OmniDock](https://youtube.com/@omnidock_sistemasprogramables?si=SbqNf1KXrRyeVOAZ)
 
@@ -283,7 +295,7 @@ La base de datos se estructuró exactamente en tres colecciones principales dent
 
 ## ⚠️ Retos técnicos encontrados
 
-1. **Caída de voltaje en alimentación:** el regulador MB102 no aguantaba los picos del motor y el servo y la ESP32 se reiniciaba. Se quitó y todo se alimenta de un cargador de 5 V / 3 A con una clema y un capacitor de 1000 µF; el riel de 3.3 V sale del pin 3V3 de la ESP32.
+1. **Caída de voltaje en alimentación:** los picos del motor y del servo reiniciaban la ESP32. Todo se alimenta de un **cargador de 5 V / 3 A** conectado a una clema con un capacitor de 1000 µF, con 100 µF junto al DFPlayer y al servo; el riel de 3.3 V sale del pin 3V3 de la ESP32 y todos los GND van unidos.
 2. **Pines UART en placa de 30 pines:** El diseño teórico utilizaba los GPIO 16 y 17 para el lector biométrico AS608, pero la tarjeta de desarrollo física de 30 pines no los exponía. Se solucionó reasignando el bus UART2 por software a los pines 5 y 4.
 3. **Monedas rodando muy rápido:** una moneda corta cada haz solo 0.8–4 ms, y midiendo en milisegundos se perdían. Las barreras se leen por interrupción y se miden en microsegundos (`time.ticks_us()`), aceptando pulsos desde 0.5 ms; la moneda vale según la última barrera que cruzó antes de caer.
 4. **Bloqueo Wi-Fi interno (`OSError`):** El ESP32 se bloqueaba frecuentemente al hacer reinicios suaves en Thonny o reconexiones. Se mitigó implementando una rutina en `main.py` que apaga y enciende la interfaz WLAN (`wlan.active(False)`) para limpiar el estado interno antes de conectar al broker.

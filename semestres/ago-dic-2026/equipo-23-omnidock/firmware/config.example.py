@@ -32,5 +32,10 @@ MQTT_BROKER = REDES[0]["broker"]
 MQTT_USER = None
 MQTT_PASS = None
 
-# True si los LED blancos (GPIO 23) prenden con el pin en 0 (LED hacia el GPIO o transistor PNP)
-LUZ_ENCENDIDA_EN_BAJO = False
+# Los LED blancos (GPIO 23) de esta alcancía prenden con el pin en 0 (sus patas negativas van
+# al GPIO). Si los conectas con un transistor NPN, cambia a False.
+LUZ_ENCENDIDA_EN_BAJO = True
+
+# Ranura de billetes (receptor con 10 kohm): reposo ~0.8 V, con billete ~2.6 V.
+# Al arrancar mide el reposo y pone el umbral este margen arriba (~1.6 V).
+MARGEN_IR_BILLETE_V = 0.90

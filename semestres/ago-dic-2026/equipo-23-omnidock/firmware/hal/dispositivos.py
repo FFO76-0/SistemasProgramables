@@ -17,7 +17,7 @@ class SensorDigital:
 
     En modo analógico mide el voltaje de reposo al arrancar y pone el umbral un margen
     arriba: margen = el mayor entre margen_min_v y 4 veces el ruido medido. Con la
-    barrera de billetes (libre ~0.2 V, con billete ~2.5 V) un margen de 0.30 V deja
+    barrera de billetes (libre ~0.8 V, con billete ~2.6 V) un margen de 0.90 V deja
     fuera el ruido y los cambios de luz y sigue detectando cualquier billete.
     """
     def __init__(self, pin_num, pull_up=True, activo_bajo=True, debounce_ms=250, umbral_v=None, margen_min_v=0.30):

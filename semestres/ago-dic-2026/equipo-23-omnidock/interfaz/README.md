@@ -1,5 +1,11 @@
 # Interfaz Web (Dashboard IoT) — OmniDock
 
+> **Proyecto:** OmniDock — Alcancía Inteligente  
+> **Archivo:** `README.md`  
+> **Objetivo:** Documentación del dashboard web (MQTT por WebSockets, Chart.js y Firebase).  
+> **Equipo:** Israel Domínguez Zendejas (23240380), Jesús Fernández Olmos (23240357), Emilio Uriel Rocha Manzano (23240356)  
+> **Materia:** Sistemas Programables — ISC TecNM León · **Semestre:** ago-dic-2026
+
 Panel de control web de alto contraste diseñado bajo la rúbrica del **Sprint 3 y 4**, permitiendo el monitoreo y control total de la alcancía inteligente OmniDock en tiempo real sin recargar la página.
 
 ## Características Implementadas (Sprint 3)

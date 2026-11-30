@@ -1,5 +1,11 @@
 # 🖨️ Piezas para imprimir — OmniDock
 
+> **Proyecto:** OmniDock — Alcancía Inteligente  
+> **Archivo:** `README.md`  
+> **Objetivo:** Guía para imprimir y armar las 8 piezas de la carcasa.  
+> **Equipo:** Israel Domínguez Zendejas (23240380), Jesús Fernández Olmos (23240357), Emilio Uriel Rocha Manzano (23240356)  
+> **Materia:** Sistemas Programables — ISC TecNM León · **Semestre:** ago-dic-2026
+
 Cada archivo `.stl` es **una pieza separada y ya orientada** para la impresora: ábrelo en tu laminador (Cura, PrusaSlicer, Bambu Studio…) y lanza la impresión **sin soportes**. Todas caben en una cama de **210 × 210 mm**.
 
 - **Material:** PLA negro en todas las piezas (un solo rollo de 1 kg).
