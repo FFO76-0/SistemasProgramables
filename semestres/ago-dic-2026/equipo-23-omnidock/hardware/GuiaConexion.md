@@ -1,0 +1,233 @@
+# Guía de conexión eléctrica de OmniDock (armado desde cero)
+
+Arma **una etapa a la vez**. Al terminar cada etapa mide lo que dice su tabla y **no pases a la siguiente** hasta que todo quede en rango. Si algo falla, sabrás que está en lo último que conectaste.
+
+## Antes de empezar
+
+**Multímetro**
+- **Voltaje:** perilla en V⎓ (DC), escala 20 V. Punta negra a GND y punta roja al punto que se mide.
+- **Continuidad (pitido):** solo con **todo desconectado**. Sirve para revisar cables, puentes y cortos.
+- **Resistencia (Ω):** solo sin corriente.
+
+**Reglas de cableado (de aquí venían los falsos contactos)**
+1. **Suelda** los cables a las patitas de los sensores y LED y cúbrelos con termofil. No uses Dupont hembra directo en las patas, porque se aflojan. En la protoboard usa cable rígido o pines macho.
+2. **Colores fijos:**
+   - Rojo = 5 V.
+   - Naranja o amarillo = 3.3 V.
+   - Negro = GND.
+   - Otros colores = señales.
+3. **Etiqueta** cada cable con cinta (D13, D14…).
+4. **Rieles de la protoboard:**
+   - Riel de arriba = **5 V / GND**.
+   - Riel de abajo = **3.3 V / GND**.
+   - Nunca mezcles 5 V y 3.3 V en el mismo riel.
+   - Si el riel está partido a la mitad (la línea roja se corta), **puentéalo**.
+5. **Nunca** conectes 5 V a un GPIO. Las ESP32 son de 3.3 V.
+6. Conecta y desconecta todo **sin corriente**.
+
+## Mapa de pines (ESP32 principal)
+
+| GPIO | Componente | Notas |
+|---|---|---|
+| 13 | Barrera 0 de monedas (antes de la ventana de $1) | receptor con 100 kΩ a 3.3 V |
+| 14 | Barrera 1 ($1 → $2) | igual |
+| 26 | Barrera 2 ($2 → $5) | igual |
+| 33 | Barrera 3 ($5 → $10) | igual |
+| 32 | Barrera de la ranura de billetes (ADC) | ver etapa 4 |
+| 23 | Base del transistor de los LED blancos | 1 kΩ en serie |
+| 18 / 19 | L298N IN1 / IN2 | |
+| 21 | L298N ENA | **quita el jumper de ENA** |
+| 2 | Señal del servo MG90S (naranja) | |
+| 15 | Reed switch de la puerta | otro lado a GND (usa el pull-up interno) |
+| 5 → | RX del AS608 | TX de la ESP32 |
+| 4 ← | TX del AS608 | RX de la ESP32 |
+| 27 → | RX del DFPlayer (pin 2) **a través de 1 kΩ** | |
+| 25 ← | TX del DFPlayer (pin 3) | |
+
+La ESP32-S3 CAM no lleva cables de señal; solo necesita alimentación (5 V y GND).
+
+---
+
+## Etapa 1 · Fuente y rieles
+
+Lleva el cargador de 5 V / 3 A a una clema (bornera). Pon el capacitor de **1000 µF** en la clema: pata larga a +, franja blanca a GND. De la clema salen dos cables gruesos al riel de 5 V / GND.
+
+| Qué medir | Cómo | Correcto |
+|---|---|---|
+| Cortos | Sin corriente, continuidad entre 5 V y GND del riel | **No debe pitar.** Por el capacitor puede marcar un instante y luego subir. |
+| Riel partido | Continuidad de una punta del riel a la otra | Debe pitar |
+| Voltaje del cargador | Con corriente, entre 5 V y GND en la **punta lejana** del riel | **4.9 – 5.25 V** |
+
+## Etapa 2 · ESP32 principal y riel de 3.3 V
+
+- Pon la ESP32 en la protoboard y une su **GND** al GND del riel.
+- Su pin **3V3** va al riel de 3.3 V. Este riel alimenta los sensores IR y la huella.
+- **Mientras pruebas con USB**, deja **desconectado** el cable del pin **VIN/5V** de la ESP32. Conéctalo solo en el armado final, cuando ya no uses USB. Así no mezclas el USB de la laptop con el cargador.
+- En el riel de 3.3 V pon un capacitor de **100 µF**.
+
+| Qué medir | Correcto |
+|---|---|
+| 3V3 a GND, en la punta lejana del riel | **3.25 – 3.35 V** |
+| GND de la ESP32 a GND del riel de 5 V | continuidad (pita) |
+
+## Etapa 3 · Las 4 barreras de monedas (una por una)
+
+Para cada barrera:
+- **LED negro (emisor):** 3.3 V → 100 Ω → pata larga (ánodo). La pata corta (cátodo) va a GND.
+- **Receptor transparente:** la pata corta (colector) va al GPIO **y** a 100 kΩ hacia 3.3 V. La pata larga (emisor) va a GND.
+
+Si tu receptor viene marcado al revés, se nota en la medición: se queda siempre en ~3.3 V.
+
+**Capacitores en estos GPIO:** no pongas ninguno, o máximo **1 nF (código 102)**. Una moneda rodando corta el haz solo **0.8 – 4 ms**, y un capacitor de 10 nF con el pull-up de 100 kΩ tarda ~1 ms en subir, así que se come esos pulsos.
+
+**El GND de los LED IR va en su propio cable hasta el riel.** No lo compartas con los LED blancos: si ese empalme se mueve, las 4 barreras se van a 1 al mismo tiempo.
+
+| Qué medir | Cómo | Correcto |
+|---|---|---|
+| ¿Prende el LED IR? | Míralo con la **cámara frontal del celular** | Se ve un puntito morado |
+| Corriente del LED | Voltaje entre las dos patas de su resistencia de 100 Ω | **1.8 – 2.2 V** (≈ 20 mA). 0 V = LED al revés o abierto. |
+| Haz libre | GPIO (D13, D14, D26 o D33) a GND | **menor de 0.3 V** |
+| Haz cortado (moneda o dedo en la ventana) | igual | **mayor de 2.5 V** |
+| Falso contacto | Con la punta en el GPIO, **mueve los cables** | El valor no debe brincar |
+
+Si siempre marca ~3.3 V: el receptor está al revés, el LED no apunta o el LED no prende. Si siempre marca 0 V: el GPIO está en corto a GND, o entra luz del cuarto. Tapa la rampa para comprobarlo.
+
+## Etapa 4 · Barrera de la ranura de billetes (GPIO 32)
+
+Aquí estaba la falla principal: el billete solo subía **+25 a +61 mV**. Tiene dos causas.
+1. **El papel deja pasar el infrarrojo.** Con un LED muy fuerte (100 Ω) y un pull-up enorme (100 kΩ), el receptor sigue saturado aunque el billete tape la luz.
+2. La llanta frena el billete en la orilla del hoyo, así que el billete solo tapa una parte.
+
+**Arreglo eléctrico:** el LED más débil y el pull-up más chico. Así el receptor sí nota cuando el papel tapa la luz.
+- **LED negro:** 3.3 V → **1 kΩ** (si no tienes, 470 Ω) → LED → GND.
+- **Receptor:** GPIO 32 → **10 kΩ** a 3.3 V. Emisor a GND.
+- Si tienes un **potenciómetro de 10 kΩ o 50 kΩ**, úsalo como pull-up. Es lo más fácil para ajustar.
+- Rodea el receptor con un **tubito negro**: termofil negro o cinta de aislar, unos 5 mm más alto que la patita. Así solo le llega la luz de su LED y no la de los LED blancos ni la del cuarto.
+- Aquí sí va un capacitor de **100 nF (104)** del GPIO 32 a GND, porque los billetes son lentos.
+
+| Qué medir (D32 a GND) | Correcto |
+|---|---|
+| Sin billete | **0.1 – 0.6 V** |
+| Billete metido hasta topar con la llanta | **mayor de 1.5 V** (al menos 1 V más que sin billete) |
+| Sin billete y con los LED blancos prendidos | casi igual que sin billete |
+
+**Cómo ajustar:**
+- Si **sin billete** marca más de 0.8 V, da más luz: baja la resistencia del LED (1 kΩ → 470 Ω) o baja el pull-up.
+- Si **con billete** no sube de 1.5 V, da menos luz: sube la resistencia del LED (1 kΩ → 2.2 kΩ) o sube el pull-up (10 kΩ → 22 kΩ).
+- Anota los valores finales. Con ellos ajustamos el umbral en el código.
+
+## Etapa 5 · LED blancos de la cámara (GPIO 23)
+
+Un pin da como máximo ~20 mA, y los 3 LED piden ~55 mA. Por eso van con un transistor NPN: 2N2222, BC547, 2N3904 o S8050.
+- **GPIO 23** → 1 kΩ → **base**.
+- **Emisor** → GND.
+- Cada LED: **5 V → 100 Ω → pata larga**. La **pata corta va al colector**, no a GND.
+
+Los negativos de los LED blancos deben quedar **separados** del GND de los LED IR.
+
+Estos son los pines típicos con la cara plana del transistor hacia ti:
+- 2N2222 y 2N3904: E-B-C.
+- BC547: C-B-E.
+
+Revísalo en su hoja de datos.
+
+| Qué medir | Cómo | Correcto |
+|---|---|---|
+| Apagado | Lleva la resistencia de base a GND. Mide el colector a GND. | ≈ 5 V y LED apagados |
+| Prendido | Lleva la resistencia de base a 3.3 V (prueba) | colector **menor de 0.3 V** y los 3 LED prendidos |
+| Corriente por LED | Voltaje en cada resistencia de 100 Ω | **1.5 – 2.0 V** (15 – 20 mA) |
+
+Al final, regresa la resistencia de base al GPIO 23.
+
+## Etapa 6 · Motor TT con L298N
+
+- **Quita el jumper de "12V/5V-EN"** (el regulador). Si lo dejas, con 5 V de entrada la lógica queda en ~3 V.
+- Terminal **+12V** (alimentación del motor) → 5 V del riel. Terminal **GND** → GND común. Terminal **+5V** → 5 V del riel (alimenta la lógica).
+- **Quita el jumper de ENA**. ENA → GPIO 21, IN1 → 18, IN2 → 19. Motor en OUT1 / OUT2.
+- Al motor no le pongas electrolítico. Si mete ruido, suelda un cerámico de 100 nF entre sus dos terminales.
+
+| Qué medir | Correcto |
+|---|---|
+| Terminal +5V del L298N a GND | 4.9 – 5.2 V |
+| OUT1 a OUT2, en reposo | 0 V |
+| OUT1 a OUT2, girando (lo probamos con código) | ≈ 3 – 3.5 V (el L298N se come ~1.5–2 V; es normal) |
+
+## Etapa 7 · Servo MG90S del seguro (GPIO 2)
+
+**El servo se alimenta del riel de 5 V del cargador, nunca del USB ni del pin 5V de la ESP32.** Ahí se calentaron los cables y Windows mostró el aviso de sobrecarga del USB.
+- Café = GND, rojo (al centro) = 5 V, naranja = GPIO 2.
+- Pon **100 µF** junto al conector del servo, entre 5 V y GND.
+- El código ya corta el pulso a los 450 ms (`duty(0)`), así que el servo no se queda forzando.
+
+| Qué medir | Correcto |
+|---|---|
+| Sin corriente: rojo a café, en continuidad | **No debe pitar** |
+| Con corriente: rojo a café en el conector | 4.9 – 5.2 V |
+| Mientras gira | no baja de 4.6 V |
+| Al tocarlo después de 1 min trabado | frío |
+
+Antes de conectar el servo, revisa que el brazo no tope con el cerrojo en ninguna de las dos posiciones.
+
+## Etapa 8 · Reed switch de la puerta (GPIO 15)
+
+Una pata del reed va al GPIO 15 y la otra a GND. No lleva resistencia, porque el código activa el pull-up interno.
+
+| Qué medir | Correcto |
+|---|---|
+| Sin corriente, continuidad en el reed con el imán cerca | pita |
+| Sin corriente, continuidad en el reed con el imán lejos | no pita |
+| Con corriente, GPIO 15 a GND, puerta cerrada | ≈ 0 V |
+| Con corriente, GPIO 15 a GND, puerta abierta | ≈ 3.3 V |
+
+## Etapa 9 · Lector de huella AS608
+
+- **V+ → 3.3 V** (no 5 V).
+- TX del lector → GPIO 4.
+- RX del lector → GPIO 5.
+- GND → GND.
+
+| Qué medir | Correcto |
+|---|---|
+| V+ a GND en el conector del lector | 3.25 – 3.35 V |
+| GPIO 4 a GND en reposo (TX del lector) | ≈ 3.3 V |
+
+Limpia el cristal con un paño seco. Con el cristal sucio el lector contesta "no hay dedo".
+
+## Etapa 10 · DFPlayer Mini y bocina
+
+| Pin del DFPlayer | Va a |
+|---|---|
+| 1 VCC | 5 V del riel, con **100 µF** pegado entre VCC y GND |
+| 2 RX | **1 kΩ** → GPIO 27 |
+| 3 TX | GPIO 25 |
+| 6 SPK1 | bocina |
+| 7 GND | GND |
+| 8 SPK2 | bocina |
+
+**La bocina va entre los pines 6 y 8. Ninguno de sus cables toca GND.** La microSD lleva la carpeta `mp3/` con los archivos `0001.mp3` a `0013.mp3`.
+
+| Qué medir | Correcto |
+|---|---|
+| VCC a GND | 4.9 – 5.2 V |
+| Sin corriente, resistencia de pin 6 a pin 8 | ≈ 4 – 8 Ω (la bocina) |
+| Sin corriente, continuidad del pin 6 o del 8 a GND | **no debe pitar** |
+
+Si suena un zumbido, pon un segundo 100 µF en VCC-GND.
+
+## Etapa 11 · ESP32-S3 CAM
+
+- Pin 5V → riel de 5 V, GND → GND.
+- Para el entrenamiento también puede ir por su propio USB.
+
+| Qué medir | Correcto |
+|---|---|
+| 5V a GND en la placa | 4.9 – 5.2 V |
+| 3V3 a GND en la placa | 3.25 – 3.35 V |
+
+## Revisión final (todo conectado)
+
+| Qué medir | Correcto |
+|---|---|
+| Riel de 5 V con todo encendido y el motor girando | no baja de 4.7 V |
+| Riel de 3.3 V con todo encendido | no baja de 3.2 V |
+| Prueba de sacudir: con el multímetro en cada GPIO de sensor, mueve el mazo de cables | ningún valor brinca |

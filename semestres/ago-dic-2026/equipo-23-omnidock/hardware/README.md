@@ -1,3 +1,3 @@
 # Hardware — OmniDock
 
-Esta carpeta almacena el diagrama esquemático de conexiones del prototipo OmniDock, integrando el microcontrolador ESP32 DevKit V1, la cámara ESP32-CAM S3, la fuente MB102 de 5V/3.3V, los 5 sensores infrarrojos FC-51, el lector biométrico AS608, el sensor magnético MC-38, el servomotor MG90S, el puente H L298N y el módulo de audio DFPlayer Mini.
+Esta carpeta almacena la documentación de conexiones y diseño 3D del prototipo OmniDock, integrando el microcontrolador ESP32 DevKit V1, la cámara ESP32-CAM S3, la distribución de energía de 5V/3.3V, las **5 barreras infrarrojas de 5 mm** (pares de LED IR emisor negro con 100 Ω + fototransistor receptor transparente con 100 kΩ: 4 en el riel medidor de monedas y 1 en la ranura de billetes), el lector biométrico AS608, el sensor magnético MC-38, el servomotor MG90S, el puente H L298N y el módulo de audio DFPlayer Mini.

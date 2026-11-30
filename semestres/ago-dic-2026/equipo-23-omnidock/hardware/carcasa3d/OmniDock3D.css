@@ -1,0 +1,598 @@
+/* Layout: escenario 3D a sangre dentro del margen + panel técnico lateral (una columna en móvil) */
+:root {
+  --bg: #e6eae8;
+  --stage: #dbe1de;
+  --surface: #f4f6f5;
+  --ink: #1c2326;
+  --muted: #5a656a;
+  --line: #c5ccc9;
+  --focus: #2b6cde;
+  --sel-bg: #fff1c2;
+  --hud-bg: rgba(244, 246, 245, 0.82);
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101417;
+    --stage: #0b0f12;
+    --surface: #161b1f;
+    --ink: #e3e8e6;
+    --muted: #97a2a7;
+    --line: #293137;
+    --focus: #79a6ff;
+    --sel-bg: #3a3116;
+    --hud-bg: rgba(22, 27, 31, 0.82);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101417;
+  --stage: #0b0f12;
+  --surface: #161b1f;
+  --ink: #e3e8e6;
+  --muted: #97a2a7;
+  --line: #293137;
+  --focus: #79a6ff;
+  --sel-bg: #3a3116;
+  --hud-bg: rgba(22, 27, 31, 0.82);
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.odk-app {
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ---- escenario ---- */
+.odk-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--stage);
+}
+.odk-stage > div:first-child {
+  position: absolute !important;
+  inset: 0;
+}
+.odk-hud {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 30;
+  max-width: calc(100% - 28px);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--hud-bg);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.odk-hud h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.odk-hud p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.odk-views {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: calc(100% - 28px);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--hud-bg);
+  backdrop-filter: blur(6px);
+}
+.odk-views button {
+  font: 500 12px/1 var(--font-ui);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.odk-views button:hover {
+  background: var(--line);
+}
+.odk-views button.is-on {
+  background: var(--ink);
+  color: var(--surface);
+}
+.odk-hint {
+  position: absolute;
+  right: 14px;
+  bottom: 18px;
+  z-index: 30;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* tarjeta del paso de armado */
+.odk-stepcard {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 30;
+  width: min(300px, calc(100% - 28px));
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--hud-bg);
+  backdrop-filter: blur(6px);
+}
+.odk-stepcard .odk-eyebrow {
+  margin-bottom: 4px;
+}
+.odk-step-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.odk-step-text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.odk-steps {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(6, 1fr);
+  gap: 4px;
+}
+.odk-steps button,
+.odk-steps-nav button {
+  font: 500 13px/1 var(--font-ui);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 0;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.odk-steps button.is-on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+.odk-steps-nav {
+  display: flex;
+  gap: 6px;
+}
+.odk-steps-nav button {
+  flex: 1;
+  padding: 9px 10px;
+}
+.odk-steps-nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* tornillería */
+.odk-buy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.odk-buy p {
+  margin: 0;
+}
+.odk-bom {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.odk-bom li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.odk-bom b {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.odk-bom-total {
+  font-weight: 600;
+  border-bottom: 0 !important;
+}
+.odk-small {
+  margin: 0;
+  font-size: 12.5px;
+}
+.odk-wide {
+  font: 500 13px/1 var(--font-ui);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+/* etiquetas dentro del lienzo (drei <Html>) */
+.odk-html {
+  pointer-events: none;
+}
+.odk-mtag,
+.odk-tag,
+.odk-dim {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ink);
+  user-select: none;
+}
+.odk-mtag {
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--hud-bg);
+}
+.odk-mtag b {
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 500;
+}
+.odk-tag {
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: var(--hud-bg);
+  border-left: 3px solid var(--sw);
+}
+.odk-dim {
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--stage);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- panel ---- */
+.odk-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 2px;
+}
+.odk-panel > * {
+  flex: none;
+}
+.odk-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  min-height: 168px;
+  box-sizing: border-box;
+}
+.odk-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.odk-sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+.odk-big {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.odk-muted {
+  margin: 0;
+  color: var(--muted);
+}
+.odk-card-title {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.odk-dl {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 0 0 10px;
+}
+.odk-dl dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.odk-dl dd {
+  margin: 0;
+  min-width: 0;
+}
+.odk-dl code,
+.odk-list code,
+.odk-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.odk-note {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.odk-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.odk-sec h3 {
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.odk-range {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.odk-range label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.odk-range output {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.odk-range input {
+  width: 100%;
+  accent-color: var(--ink);
+}
+
+.odk-toggle {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.odk-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.odk-toggle-ui {
+  flex: none;
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 9px;
+  background: var(--line);
+  transition: background 0.15s;
+}
+.odk-toggle-ui::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 0.15s;
+}
+.odk-toggle input:checked + .odk-toggle-ui {
+  background: var(--ink);
+}
+.odk-toggle input:checked + .odk-toggle-ui::after {
+  transform: translateX(12px);
+}
+.odk-toggle input:focus-visible + .odk-toggle-ui {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.odk-toggle-text {
+  display: flex;
+  flex-direction: column;
+}
+.odk-toggle-text small,
+.odk-mod-name small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.odk-mods,
+.odk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.odk-mods {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.odk-mods li + li {
+  border-top: 1px solid var(--line);
+}
+.odk-mods label {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.odk-mods input {
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+}
+.odk-mod-id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--surface);
+}
+.odk-mod-name {
+  display: flex;
+  flex-direction: column;
+  font-weight: 500;
+}
+.odk-mod-name small {
+  font-weight: 400;
+}
+.odk-mod-h {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.odk-group + .odk-group {
+  margin-top: 4px;
+}
+.odk-group-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 2px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.odk-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px 6px 17px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: 400 13.5px/1.3 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.odk-list button:hover {
+  background: var(--surface);
+}
+.odk-list button.is-on {
+  background: var(--sel-bg);
+}
+.odk-list code {
+  color: var(--muted);
+}
+
+button:focus-visible,
+.odk-mods input:focus-visible,
+.odk-range input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 820px) {
+  .odk-app {
+    height: auto;
+    min-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  .odk-stage {
+    height: 62vh;
+    min-height: 340px;
+  }
+  .odk-panel {
+    overflow: visible;
+  }
+  .odk-hint {
+    display: none;
+  }
+  .odk-hud p {
+    display: none;
+  }
+  .odk-stepcard {
+    top: auto;
+    bottom: 60px;
+    left: 14px;
+    right: 14px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odk-toggle-ui,
+  .odk-toggle-ui::after {
+    transition: none;
+  }
+}

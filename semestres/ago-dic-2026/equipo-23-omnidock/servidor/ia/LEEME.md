@@ -1,0 +1,61 @@
+# Reconocimiento de billetes con IA
+
+Combina una red **ya entrenada** (BankNote-Net de Microsoft, que incluye pesos mexicanos; está en `modelo/`) con **fotos de tu propia cámara**. Corre en la compu, sin internet y sin instalar nada además de `requirements.txt`. Mientras no la entrenes, **todos los billetes se devuelven**.
+
+Técnicas: transferencia de aprendizaje, descriptor propio que no depende del brillo, zona útil automática (descarta la llanta y la plataforma), aumento de datos, hasta 3 fotos por billete mientras avanza, y rechazo de lo desconocido.
+
+## 1. Cámara y luz (antes de tomar fotos)
+1. **Inclina la cámara** hacia el centro del billete (unos 30°) y un poco hacia atrás, alejándola de la llanta, con una cuña de cinta de espuma. No importa si la llanta tapa una parte: se descarta sola. Debe verse **al menos un tercio** del billete.
+2. **Dos a cuatro LED blancos** detrás de la llanta, difuminados con papel blanco o cinta mate. Un pin solo alcanza para un LED; para varios usa un transistor:
+   - GPIO 23 de la ESP32 **principal** → 1 kΩ → base de un 2N2222; emisor a GND.
+   - 5 V → 100 Ω → LED → colector (una resistencia **por cada LED**).
+   - Se prenden solos cuando entra un billete y se apagan al terminar el motor. Para las fotos de vacío y papel, `calibrar.py` los prende con el tema `omnidock/actuador/luz/cmd` (`ON`/`OFF`; si se queda en `ON`, se apagan solos a los 5 min).
+3. **Enfoque:** si en `/ver` se ve muy borroso, gira con cuidado el lente, si tu módulo lo permite.
+4. **Posición:** mete un billete y mira `/ver`. Si no llega a la cámara, sube `TIEMPO_ARRASTRE_FOTO` de 0.05 en 0.05 (en `config.py`). `TIEMPO_PASO_FOTO` es lo que avanza entre fotos: debe moverse 1 a 2 cm. Con los 3 avances el extremo de afuera **no debe soltarse de la llanta**.
+
+Después de entrenar **no muevas** cámara, LED ni enfoque. Si cambian, repite las fotos.
+
+## 2. Tomar fotos
+Con Mosquitto y las dos placas prendidas y **`mqtt_bridge.py` apagado**, desde `servidor/`:
+
+```powershell
+$env:OMNIDOCK_IP_CAM = "192.168.1.XX"
+```
+
+Primero vacío, para que aprenda qué es llanta y plataforma:
+
+```powershell
+python ia/calibrar.py capturar nada vacio 4
+```
+
+Luego cada billete. Se mete de las 4 formas posibles y en cada una toma 3 fotos:
+
+```powershell
+python ia/calibrar.py capturar 50 A
+```
+
+Repite con **3 billetes distintos** (A, B, C) de $20, $50, $100, $200 y $500; mezcla nuevos, gastados y las versiones que circulen. Son 60 veces en total (5 valores × 3 billetes × 4 formas). Al final, lo que se debe rechazar (papel blanco y de color, recibos, un billete de $1000):
+
+```powershell
+python ia/calibrar.py capturar nada papel 20
+```
+
+## 3. Entrenar
+```powershell
+python ia/calibrar.py entrenar
+```
+
+Tarda unos 10 a 15 minutos. Compara tres redes (solo tus fotos, solo la preentrenada y las dos juntas) con **billetes que no vieron** y guarda la mejor. Lo importante es **0 EQUIVOCADOS**; un rechazo solo pide volver a meterlo.
+
+## 4. Probar
+```powershell
+python ia/calibrar.py probar
+```
+
+Luego arranca `mqtt_bridge.py` como siempre.
+
+## Ajustes
+- `PROB_MINIMA` en `red_billetes.py`: más alta = menos errores y más rechazos.
+- `MAX_FOTOS_BILLETE` y `CONFIANZA_DIRECTA` en `mqtt_bridge.py`.
+- `RESOLUCION_CAM = "QVGA"` en `config.py`: más detalle, si tu Wi-Fi lo aguanta. Cámbialo **antes** de tomar las fotos.
+- Reconoce la denominación; no detecta falsificaciones.

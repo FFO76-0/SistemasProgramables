@@ -1,10 +1,24 @@
+<!--
+===========================================================================
+Proyecto: OmniDock - Alcancía Inteligente
+Archivo:  index.html
+Objetivo: Dashboard completo en tiempo real con gráfica histórica (Chart.js),
+          estado actual, desglose por denominación y alertas de seguridad.
+Equipo:   Israel Domínguez Zendejas (23240380),
+          Jesús Fernández Olmos (23240357),
+          Emilio Uriel Rocha Manzano (23240356)
+Materia:  Sistemas Programables - ISC TecNM León
+Semestre: ago-dic-2026
+===========================================================================
+-->
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OmniDock — Alcancía Inteligente</title>
+  <title>OmniDock — Dashboard Inteligente</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
       --bg: #0b1320;
@@ -23,7 +37,7 @@
     header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
     h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.5px; }
     .broker-bar { display: flex; gap: 8px; align-items: center; background: var(--card); padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); }
-    .broker-bar input { background: #0b1320; color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; width: 175px; font-size: 0.85rem; }
+    .broker-bar input { background: #0b1320; color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; width: 185px; font-size: 0.85rem; }
     .grid-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 20px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
     .card-title { font-size: 1rem; color: #cbd5e1; margin-bottom: 12px; font-weight: 500; }
@@ -42,11 +56,13 @@
     .denom-box { background: #0f1926; border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
     .denom-label { font-size: 0.8rem; color: var(--muted); }
     .denom-count { font-size: 1.3rem; font-weight: 700; color: var(--text); margin-top: 4px; }
-    .log-list { list-style: none; margin-top: 14px; max-height: 280px; overflow-y: auto; }
+    .log-list { list-style: none; margin-top: 14px; max-height: 250px; overflow-y: auto; }
     .log-item { display: flex; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+    .log-item.alerta { background-color: rgba(255, 77, 77, 0.15); border-left: 4px solid var(--red); }
     .log-time { color: var(--muted); font-family: monospace; margin-right: 12px; }
     .log-monto { font-weight: 700; color: var(--green); }
     .badge-fb { font-size: 0.78rem; padding: 3px 8px; border-radius: 6px; background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+    .grafica-container { width: 100%; height: 250px; }
   </style>
 </head>
 <body>
@@ -55,7 +71,9 @@
       <h1>OmniDock — Alcancía Inteligente</h1>
       <div class="broker-bar">
         <span style="font-size: 0.82rem; color: var(--muted);">Broker WS:</span>
-        <input type="text" id="brokerInput" value="ws://10.245.60.63:8884" />
+        <input type="text" id="brokerInput" value="ws://127.0.0.1:8884" />
+        <input type="text" id="brokerUser" placeholder="Usuario" autocomplete="username" style="width: 90px;" />
+        <input type="password" id="brokerPass" placeholder="Contraseña" autocomplete="current-password" style="width: 100px;" />
         <button class="btn-primary" style="padding: 6px 12px;" onclick="conectarBroker()">Conectar</button>
       </div>
     </header>
@@ -87,6 +105,14 @@
       </div>
     </div>
 
+    <!-- REQUISITO SPRINT 3: Gráfica Histórica -->
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-title">Gráfica Histórica de Ingresos (Tiempo Real)</div>
+      <div class="grafica-container">
+        <canvas id="graficaSaldo"></canvas>
+      </div>
+    </div>
+
     <div class="card" style="margin-bottom: 20px;">
       <div class="card-title">Desglose de Monedas y Billetes Clasificados por IA</div>
       <div class="denom-grid">
@@ -103,7 +129,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title">Bitácora de Transacciones en Tiempo Real</div>
+      <div class="card-title">Bitácora de Eventos y Alertas</div>
       <ul class="log-list" id="bitacoraLista">
         <li class="log-item"><span style="color: var(--muted);">Esperando eventos del sistema...</span></li>
       </ul>
@@ -112,6 +138,51 @@
 
   <script>
     let client = null;
+    let chartSaldo = null;
+    let historialTiempos = [];
+    let historialMontos = [];
+
+    function inicializarGrafica() {
+      const ctx = document.getElementById('graficaSaldo').getContext('2d');
+      chartSaldo = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: historialTiempos,
+          datasets: [{
+            label: 'Crecimiento de Saldo ($ MXN)',
+            data: historialMontos,
+            borderColor: '#2ea8ff',
+            backgroundColor: 'rgba(46, 168, 255, 0.1)',
+            borderWidth: 2,
+            pointRadius: 3,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#f0f6fc' } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: '#24354a' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: '#24354a' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    function actualizarGrafica(nuevoSaldo) {
+      const hora = new Date().toLocaleTimeString();
+      if (historialTiempos.length > 15) {
+        historialTiempos.shift();
+        historialMontos.shift();
+      }
+      historialTiempos.push(hora);
+      historialMontos.push(nuevoSaldo);
+      chartSaldo.update();
+    }
 
     function conectarBroker() {
       if (client) {
@@ -121,7 +192,9 @@
       document.getElementById('mqttTexto').textContent = 'Conectando...';
       document.getElementById('mqttDot').className = 'dot';
 
-      client = mqtt.connect(url);
+      const usuario = document.getElementById('brokerUser').value.trim();
+      const clave = document.getElementById('brokerPass').value;
+      client = usuario ? mqtt.connect(url, { username: usuario, password: clave }) : mqtt.connect(url);
 
       client.on('connect', () => {
         document.getElementById('mqttDot').className = 'dot online';
@@ -131,7 +204,7 @@
 
       client.on('error', () => {
         document.getElementById('mqttDot').className = 'dot offline';
-        document.getElementById('mqttTexto').textContent = 'Sin conexión al broker';
+        document.getElementById('mqttTexto').textContent = 'Sin conexión al broker local';
       });
 
       client.on('message', (topic, payload) => {
@@ -145,7 +218,7 @@
               el.textContent = `Último acceso autorizado: Usuario ID #${data.id}`;
               el.style.color = '#38e54d';
             } else if (data.acceso === false) {
-              el.textContent = 'Alerta: Huella no registrada rechazada';
+              el.textContent = 'ALERTA: Intento de acceso con huella no registrada';
               el.style.color = '#ff4d4d';
             }
           }
@@ -155,7 +228,12 @@
 
     function actualizarTablero(estado) {
       document.getElementById('saldoTotal').textContent = `$${estado.saldo_total || 0} MXN`;
-      document.getElementById('fbBadge').textContent = estado.firebase_sync ? 'Firebase: Sincronizado' : 'Respaldo: Local JSON';
+      document.getElementById('fbBadge').textContent = estado.firebase_sync ? 'Firebase: Sincronizado OK' : 'Alerta: Firebase Caído';
+
+      // Actualizar gráfica si el saldo cambió (o si es el primer dato)
+      if (historialMontos.length === 0 || historialMontos[historialMontos.length - 1] !== estado.saldo_total) {
+        actualizarGrafica(estado.saldo_total || 0);
+      }
 
       const m = estado.monedas || {};
       ['1', '2', '5', '10'].forEach(k => {
@@ -169,7 +247,7 @@
 
       const pEl = document.getElementById('estadoPuerta');
       if (estado.puerta_abierta) {
-        pEl.textContent = 'Abierta';
+        pEl.textContent = 'ABIERTA / VULNERABLE';
         pEl.style.color = '#f59e0b';
       } else {
         pEl.textContent = 'Cerrada (Segura)';
@@ -179,12 +257,18 @@
       const ul = document.getElementById('bitacoraLista');
       const hist = estado.historial || [];
       if (hist.length > 0) {
-        ul.innerHTML = hist.map(item => `
-          <li class="log-item">
-            <div><span class="log-time">[${item.hora}]</span><span>${item.evento}</span></div>
+        ul.innerHTML = hist.map(item => {
+          const isAlert = item.categoria === 'alerta' ? ' alerta' : '';
+          return `
+          <li class="log-item${isAlert}">
+            <div>
+              <span class="log-time">[${item.hora}]</span>
+              <span style="${isAlert ? 'color: var(--red); font-weight: 600;' : ''}">${item.evento}</span>
+            </div>
             <div class="log-monto">${item.monto > 0 ? '+$' + item.monto + ' MXN' : ''}</div>
           </li>
-        `).join('');
+        `;
+        }).join('');
       }
     }
 
@@ -192,7 +276,7 @@
       if (client && client.connected) {
         client.publish(topico, mensaje);
       } else {
-        alert('Conéctate primero al broker Mosquitto.');
+        alert('Error: Conéctate primero al broker Mosquitto.');
       }
     }
 
@@ -200,11 +284,14 @@
       const id = prompt('Ingresa el número de ID (1 a 127) para guardar la nueva huella en el sensor AS608:', '1');
       if (id) {
         enviarComando('omnidock/actuador/huella/cmd', JSON.stringify({ registrar_id: parseInt(id, 10) }));
-        alert('Coloca tu dedo en el sensor AS608 dos veces cuando parpadee.');
+        alert('Comando enviado. Coloca tu dedo en el sensor AS608 dos veces cuando parpadee la luz.');
       }
     }
 
-    window.addEventListener('DOMContentLoaded', conectarBroker);
+    window.addEventListener('DOMContentLoaded', () => {
+      inicializarGrafica();
+      conectarBroker();
+    });
   </script>
 </body>
 </html>

@@ -1,0 +1,12 @@
+{
+  "name": "omnidock-stl",
+  "private": true,
+  "type": "module",
+  "description": "Generador de las piezas imprimibles de la carcasa de OmniDock",
+  "scripts": {
+    "generar": "node generar_stl.mjs"
+  },
+  "dependencies": {
+    "manifold-3d": "3.0.1"
+  }
+}

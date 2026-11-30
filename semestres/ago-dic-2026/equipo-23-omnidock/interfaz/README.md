@@ -1,3 +1,16 @@
-# Interfaz Web — OmniDock
+# Interfaz Web (Dashboard IoT) — OmniDock
 
-Panel de control web de alto contraste diseñado para monitorear el saldo acumulado en tiempo real, visualizar la bitácora de ingresos de monedas y billetes, supervisar el estado del sensor magnético de la puerta y accionar el seguro biométrico de forma remota mediante MQTT sobre WebSockets.
+Panel de control web de alto contraste diseñado bajo la rúbrica del **Sprint 3 y 4**, permitiendo el monitoreo y control total de la alcancía inteligente OmniDock en tiempo real sin recargar la página.
+
+## Características Implementadas (Sprint 3)
+* **Conexión MQTT sobre WebSockets:** Comunicación bidireccional directa con el broker Mosquitto local en el puerto `8884`.
+* **Gráfica Histórica (Chart.js):** Trazado dinámico en tiempo real que ilustra el crecimiento del saldo resguardado conforme la IA y los sensores validan los ingresos.
+* **Sistema de Alertas Visuales:** Detección de intrusiones mediante el sensor magnético (MC-38) y notificaciones en rojo intenso en la bitácora si se rechaza una huella en el AS608 o se inserta un objeto inválido.
+* **Integración Firebase:** Indicador en vivo (`Badge`) que verifica si el servidor Python backend mantiene comunicación exitosa con el esquema de Firebase en la nube.
+* **Control de Actuadores:** Botones de liberación manual del servomotor MG90S (Cerrojo) e interfaz de registro remoto de huellas para el módulo AS608.
+
+## Tecnologías Utilizadas
+* HTML5 / CSS3 (Variables nativas, CSS Grid y Flexbox)
+* JavaScript Vainilla
+* `MQTT.js` (Cliente WebSocket)
+* `Chart.js` (Renderizado de gráfica histórica)
