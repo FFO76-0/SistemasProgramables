@@ -204,7 +204,7 @@ Medidas de las monedas: $1 = 21 mm, $2 = 23 mm, $5 = 25.5 mm, $10 = 28 mm (la nu
 - **50 ¢ (17 mm) y 20 ¢:** caen en la ventana de $1 y se contarían como $1. **$20 (32 mm):** no cae en ninguna y se queda en el tope final, sin contarse.
 - **Dos monedas seguidas:** el firmware ignora el mismo sensor durante 220 ms. Mete las monedas **de una en una**.
 
-**Cómo confirmarlo antes de gastar en lo demás:** imprime el cartucho y el soporte de prueba (~31 g) y prueba 20 monedas de cada denominación (ver [`stl/README.md`](stl/README.md)). Si alguna denominación falla, ajusta su `h` en el generador y reimprime solo el cartucho.
+**Cómo confirmarlo antes de gastar en lo demás:** imprime el cartucho (~31 g), ponlo dentro de P4 sin pegar y prueba 20 monedas de cada denominación (ver [`stl/README.md`](stl/README.md)). Si alguna denominación falla, ajusta su `h` en el generador y reimprime solo el cartucho.
 
 ## 5. Uniones con seguro y armado
 

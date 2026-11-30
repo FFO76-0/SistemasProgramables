@@ -525,15 +525,6 @@ function SpeakerBar() {
   return B(-43, 43, -4, 4, 0, 3).subtract(U([-39.5, 39.5].map((x) => cylZ(x, 0, -1, 4, PASS))));
 }
 
-// Soporte de prueba: sostiene el cartucho a 7° sobre la mesa, igual que dentro
-// de P4, para probar las monedas antes de imprimir los módulos grandes.
-function RailTestStand() {
-  const base = B(-88, 78, 0, 2, -62, -22);
-  const posts = keep(U(B(-84, -76, 0, 40, -46, -36), B(66, 74, 0, 20, -46, -36)), [-TAN7, -1, 0], -(RAIL_C + 2));
-  const stops = U(B(-84, -76, 0, 30, -36, -34), B(66, 74, 0, 14, -36, -34)); // topes para que no resbale al frente
-  return U(base, posts, keep(stops, [-TAN7, -1, 0], -(RAIL_C + 2 + 6)));
-}
-
 /* ------------------------------------------------------------------------ */
 /* Exportación                                                              */
 /* ------------------------------------------------------------------------ */
@@ -581,7 +572,6 @@ const PARTS = [
   ['abrazadera_motor', () => MotorClamp()],
   ['pisadores_servo_x2', () => ServoPads()],
   ['barra_bocina', () => SpeakerBar()],
-  ['09_soporte_prueba_riel', () => toPrint(RailTestStand())],
 ];
 
 const BED = 210;

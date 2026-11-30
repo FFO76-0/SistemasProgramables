@@ -20,9 +20,8 @@ Cada archivo `.stl` es **una pieza separada y ya orientada** para la impresora: 
 | `06_P4b_cartucho_riel_sensores.stl` | **Riel de monedas con 4 ventanas** (una por moneda), 4 barreras IR entre ellas (LED de 5 mm al frente, receptor de 3 mm atrás) y orejas para pegar | 175 × 27 × 33 | 31 | 0.2 | Apoyado en su base, sin soportes. Ventilador al 100 % en los techos de las ventanas. |
 | `07_P4c_tapa.stl` | Tapa con embudo y braille | 175 × 115 × 6 | 69 | 0.2, y **0.12** en las últimas capas | Cara superior hacia arriba, para que el braille salga redondo. |
 | `08_piezas_chicas_juntas.stl` | **Todas las piezas chicas en una cama**: bisel de la ranura, bisel de la huella, brazo de la cámara, abrazadera del motor, 2 pisadores del servo y barra de la bocina | 164 × 110 × 16 | 37 | 0.12 | Braille y flechas hacia arriba. |
-| `09_soporte_prueba_riel.stl` | Soporte para probar el riel en la mesa | 166 × 40 × 30 | 20 | 0.28 | Opcional, pero muy recomendado: ver «Probar el clasificador». No va dentro de la alcancía. |
 
-**Total:** unos **960 g** de las piezas de la alcancía (01–08), más 20 g del soporte de prueba, si todo saliera 100 % sólido. Con estos ajustes el laminador te dará un poco menos, porque los postes y refuerzos llevan relleno. Calcula **un rollo de 1 kg completo**.
+**Total:** unos **960 g** de las piezas de la alcancía (01–08), si todo saliera 100 % sólido. Con estos ajustes el laminador te dará un poco menos, porque los postes y refuerzos llevan relleno. Calcula **un rollo de 1 kg completo**.
 
 ## Ajustes del laminador
 - **Perímetros:** 4 o más. Las paredes están diseñadas en múltiplos de 0.45 mm, así que salen completas.
@@ -32,7 +31,7 @@ Cada archivo `.stl` es **una pieza separada y ya orientada** para la impresora: 
 - **Puentes:** ventilador al 100 % y 25 mm/s. El más largo es la ranura de billetes, de 74 mm.
 
 ## Orden recomendado
-1. **Primero las piezas de prueba:** `06_P4b_cartucho_riel_sensores` + `09_soporte_prueba_riel` (~49 g) y `08_piezas_chicas_juntas` (~37 g). Revisa que:
+1. **Primero las piezas de prueba:** `06_P4b_cartucho_riel_sensores` (~31 g) y `08_piezas_chicas_juntas` (~37 g). Revisa que:
    - el braille se lea;
    - el billete entre en la ranura;
    - cada moneda se lea con su valor.
@@ -90,7 +89,7 @@ Cada moneda rueda recargada en la placa y cae por **su** ventana al ducto de su 
 - **Circuito por barrera (probado en hardware):** LED con **100 Ω** a 3.3 V y cátodo a GND; fototransistor con **100 kΩ** del GPIO a 3.3 V y emisor a GND (sin `PULL_UP` interno). Libre = `~0.02 V` (`0`), cortado = `~2.81 V` (`1`).
 - **Colocar y pegar:** las patas apoyan en las repisas de P4 y dos **orejas** quedan a 0.4 mm de las paredes izquierda y derecha: el riel entra centrado y no se recorre. Pega en las repisas, bajo las patas, y entre las orejas y las paredes. La oreja izquierda es baja (4 mm) porque justo encima cae la moneda. Si no entra, lija la cara de afuera de las orejas.
 - **Impresión:** apoyado en su base, sin soportes. El techo de cada ventana es un puente de 22–30 mm: ventilador al 100 % y 25 mm/s.
-- **Prueba antes de pegar:** sobre `09_soporte_prueba_riel`, con `firmware/pruebas/prueba3_monedas.py`: 20 monedas de cada valor y luego varias seguidas.
+- **Prueba antes de pegar:** dentro de P4, sin pegamento, con `firmware/pruebas/prueba3_monedas.py`: 20 monedas de cada valor y luego varias seguidas.
 - **Ajuste:** si una moneda pasa de largo sin caer, sube el `len` de su ventana 0.5 mm en `COINS`; si gira o se atora, bájalo 0.5 mm.
 - **Barrera de la ranura de billetes (P3, GPIO 32 / ADC1):** 5.º par, con el receptor transparente desde abajo en el orificio de Ø 8 mm de la plataforma (`x = -25, z = 66`) y el LED negro arriba en el poste frontal (`x = -25, y = 30`). LED con **1 kΩ** y fototransistor con **10 kΩ**, para que el IR no atraviese el billete.
 

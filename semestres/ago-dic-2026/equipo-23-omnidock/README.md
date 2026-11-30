@@ -74,7 +74,7 @@ equipo-23-omnidock/
 │   ├── config.example.py  ← Plantilla de credenciales Wi-Fi/MQTT (copiar a config.py)
 │   ├── hal/               ← Abstracción de hardware (dispositivos.py)
 │   ├── cam/               ← Programa de la ESP32-S3 CAM (cam_s3.py, se sube como main.py)
-│   ├── pruebas/           ← Pruebas para Thonny: barreras, luz de la ranura, huella
+│   ├── pruebas/           ← Pruebas por componente para Thonny (prueba1 a prueba8)
 │   └── audios/            ← generar_audios.py y los MP3 de la microSD
 ├── servidor/
 │   ├── mqtt_bridge.py     ← Puente Mosquitto-Firebase, IA de billetes y saldo
@@ -87,16 +87,15 @@ equipo-23-omnidock/
 ├── hardware/
 │   ├── README.md          ← Descripción de conexiones
 │   ├── InstruccionesArmado.md
+│   ├── GuiaConexion.md    ← Conexión paso a paso y qué medir con el multímetro
 │   ├── esquematico.png    ← Diagrama de circuito
 │   └── carcasa3d/         ← Diseño 3D, STL para imprimir (stl/) y visor 3D
 ├── interfaz/
 │   ├── index.html         ← Dashboard IoT con Chart.js
 │   └── README.md          ← Documentación frontend
-├── media/                 ← Fotos del prototipo y circuito
+├── media/                 ← Diagrama de conexiones 2D, armado 3D y fotos del prototipo
 ├── docs/
-│   ├── HAL.md             ← Mapeo de pines hardware
-│   ├── PROMPT_ANTIGRAVITY.md
-│   └── BITACORA_AVANCES_PARA_CLAUDE.md
+│   └── HAL.md             ← Mapeo de pines hardware
 └── README.md              ← Este documento
 ```
 
@@ -167,6 +166,10 @@ El sistema utiliza un **Broker Mosquitto Local** (PC del equipo) para máxima ve
 El esquemático completo se encuentra exportado dentro de la carpeta `hardware/`.
 
 ![Diagrama de conexiones](hardware/esquematico.png)
+
+![Armado dentro de la carcasa](media/armado_3D_carcasa.png)
+
+Conexión paso a paso y valores a medir: [`hardware/GuiaConexion.md`](hardware/GuiaConexion.md).
 
 ---
 
