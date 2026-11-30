@@ -10,7 +10,7 @@
 | :---: | :---: | :---: | :---: |
 | Montoya Chávez Angel Eduardo | 23240996  | Firmware ESP32, Servidor IA       | @pinkCClaws |
 | Ríos López Jeremhy Damián    | 23240997  | Firebase, Interfaz, Documentación |  |
-| Torres Romero Yoscar Yemmen  | 23240997  | Hardware                          |  |
+| Torres Romero Yoscar Yemmen  | 23240208  | Hardware                          |  |
 
 ## 📌 Descripción General
 
@@ -107,7 +107,7 @@ arrancar_servicios.bat
 
 ## 🎥 Demostración
 
-**Video demostrativo (YouTube):** [▶️ Ver video](https://www.youtube.com/watch?v=TU_ENLACE_AQUI)
+**Video demostrativo (YouTube):** [▶️ Ver video](https://youtu.be/BnASWb9A9wI)
 
 ### Fotos del prototipo final
 
