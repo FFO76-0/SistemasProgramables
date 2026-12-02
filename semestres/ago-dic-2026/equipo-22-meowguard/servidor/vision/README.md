@@ -9,7 +9,7 @@ Desde la carpeta `servidor/`, con Python 3.13 y PowerShell 7:
 ```powershell
 python -m venv vision/.venv
 vision/.venv/Scripts/python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-vision/.venv/Scripts/python.exe -m pip install -r vision/requirements.txt
+vision/.venv/Scripts/python.exe -m pip install -r requirements.txt
 pwsh -NoProfile -File vision/ejecutar.ps1
 ```
 
