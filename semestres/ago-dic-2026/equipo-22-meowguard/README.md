@@ -24,9 +24,7 @@ El firmware controla la tracción y registra distancia frontal, batería y estad
 
 ---
 
-## 🏗️ Arquitectura del Sistema
 
-![Arquitectura de comunicaciones y flujo de datos de MEOWGUARD](docs/evidencias/arquitectura.png)
 
 ### Tópicos MQTT del ESP32
 
