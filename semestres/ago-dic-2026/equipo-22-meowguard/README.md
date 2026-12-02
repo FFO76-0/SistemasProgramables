@@ -107,24 +107,31 @@ Tres muestras consecutivas sin eco se interpretan como espacio libre supuesto, c
 
 ### Instalar dependencias en la computadora
 
-Desde la raíz del proyecto, en Windows y PowerShell, con Python instalado (la guía de visión usa Python 3.13):
+Para instalar las dependencias necesarias para ejecutar el sistema de visión artificial, se requiere Python 3.13 y PowerShell 7.
+
+Desde la raíz del repositorio, ejecuta:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
+cd servidor
+
+python -m venv vision/.venv
+
+vision/.venv/Scripts/python.exe -m pip install --upgrade pip
+
+vision/.venv/Scripts/python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+vision/.venv/Scripts/python.exe -m pip install -r requirements.txt
 ```
 
-Si no puedes activar el entorno, ejecuta sus programas directamente:
+Para iniciar el proceso de preparación y entrenamiento del modelo:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+pwsh -NoProfile -File vision/ejecutar.ps1
 ```
 
-`requirements.txt` incluye `vision/requirements.txt` (Ultralytics, ONNX, ONNX Runtime y Requests). Estas dependencias son para la PC; no se instalan con pip en el ESP32. Para la placa se requiere MicroPython y una herramienta de carga como Thonny. Para la ESP32-CAM se usa Arduino IDE con soporte ESP32 y la placa AI Thinker ESP32-CAM.
+Las instrucciones detalladas de entrenamiento, detección y conexión con la ESP32-CAM se encuentran en [servidor/vision/README.md](servidor/vision/README.md).
+
+Estas dependencias se instalan en la computadora. El ESP32 utiliza MicroPython y la ESP32-CAM se programa mediante Arduino IDE.
 
 ### Ejecutar el carrito con ESP32
 
@@ -145,26 +152,33 @@ Este comando sobrescribe los archivos generados; configura las credenciales desp
 
 ### Ejecutar visión
 
-Los comandos siguientes usan el entorno `.venv` de la raíz. Debe existir el modelo indicado; los pesos y datasets no se instalan con pip.
+Desde la raíz del repositorio, abre PowerShell y ejecuta:
 
 ```powershell
-.\.venv\Scripts\python.exe vision/detectar.py --webcam 0 --model vision/runs/piloto/weights/best.pt --confidence 0.15 --interval 0 --preview
-.\.venv\Scripts\python.exe vision/detectar.py --image C:/ruta/foto.jpg --model vision/runs/piloto/weights/best.pt --preview
-.\.venv\Scripts\python.exe vision/detectar.py --camera http://192.168.1.50/capture --model vision/runs/piloto/weights/best.pt --preview
+cd servidor
 ```
 
-Para la ESP32-CAM: copia `vision/esp32_cam/wifi.example.h` como `wifi.local.h`, configura tu red, carga `esp32_cam.ino` desde Arduino IDE y consulta la URL `/capture` del monitor serie a 115200 baudios. Sustituye la IP del ejemplo. Pulsa `q` o Escape en la vista previa para salir.
-
-Para preparar y entrenar el conjunto completo:
+Para probar con la cámara web de la computadora:
 
 ```powershell
-.\.venv\Scripts\python.exe vision/preparar.py
-.\.venv\Scripts\python.exe vision/entrenar.py --epochs 12 --device cpu
+vision/.venv/Scripts/python.exe vision/detectar.py --webcam 0 --model vision/runs/piloto/weights/best.pt --confidence 0.15 --interval 0 --preview
 ```
 
-Estos pasos descargan datos y pueden tardar considerablemente. El modelo completo se guarda en `vision/runs/meowguard/weights/best.pt` y se exporta a ONNX; para usarlo cambia `--model`. La guía `vision/README.md` también ofrece un flujo con un entorno propio `vision/.venv` y `ejecutar.ps1`, que espera ese entorno específico.
+Para probar con una imagen:
 
----
+```powershell
+vision/.venv/Scripts/python.exe vision/detectar.py --image C:/ruta/foto.jpg --model vision/runs/piloto/weights/best.pt --preview
+```
+
+Para probar con la ESP32-CAM:
+
+```powershell
+vision/.venv/Scripts/python.exe vision/detectar.py --camera http://192.168.1.50/capture --model vision/runs/piloto/weights/best.pt --preview
+```
+
+Sustituye la dirección IP por la que indique la ESP32-CAM.
+
+Para conocer el procedimiento completo de preparación de datos y entrenamiento, consulta la [guía de visión](servidor/vision/README.md).
 
 ## 📊 Entrenamiento y Resultados
 
