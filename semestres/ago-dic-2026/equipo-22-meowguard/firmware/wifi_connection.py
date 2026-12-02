@@ -24,7 +24,7 @@ def wifi_configured(config):
     return bool(config.WIFI_SSID and config.WIFI_SSID != 'NOMBRE_DE_TU_RED_WIFI')
 
 
-def start_access_point(network_module, ssid='MEOWGUARD', password='meowguard32'):
+def start_access_point(network_module, ssid='MEOWGUARD', password='CAMBIA_ESTA_CONTRASENA_8_CHARS'):
     ap = network_module.WLAN(network_module.AP_IF)
     if not ap.active():
         gc.collect()
