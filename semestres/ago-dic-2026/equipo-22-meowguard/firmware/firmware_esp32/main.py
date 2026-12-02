@@ -1039,7 +1039,7 @@ import time
 import json
 from machine import Pin, PWM, ADC, time_pulse_us
 SSID = 'MEOWGUARD'
-PASSWORD = 'meowguard32'
+PASSWORD = 'CAMBIA_ESTA_CONTRASENA_8_CHARS'
 SENSOR_STALE_MS = 350
 MOTOR_GPIO_1 = 13
 MOTOR_GPIO_2 = 33
