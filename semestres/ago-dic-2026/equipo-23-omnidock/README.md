@@ -1,40 +1,32 @@
 # 🔐 OmniDock
- 
+
 ### Alcancía inteligente con clasificador de monedas, validador de billetes por visión artificial y seguridad biométrica
- 
-![Estado](https://img.shields.io/badge/estado-en--desarrollo-yellow)
+
+![Estado](https://img.shields.io/badge/estado-completado-brightgreen)
 ![Semestre](https://img.shields.io/badge/semestre-ago--dic--2026-blue)
 ![Materia](https://img.shields.io/badge/materia-Sistemas%20Programables-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-ESP32%20%7C%20MicroPython-green)
- 
+![Version](https://img.shields.io/badge/versi%C3%B3n-entrega%20final-green)
 
- ![Version](https://img.shields.io/badge/Version%20Documento-V1-green)
- 
+> **Semestre:** ago-dic-2026  
+> **Materia:** Sistemas Programables — ISC TecNM León  
+> **Equipo:** equipo-23-omnidock  
 
- <!--Tabla de los integrantes-->
-
- > **Semestre:** ago-dic-2026
-> **Materia:** Sistemas Programables — ISC TecNM León
-> **Equipo:** equipo-23-omnidock
-> **Integrantes:**
- 
 | Nombre | Matrícula | Rol | GitHub |
 |--------|-----------|-----|--------|
-| Israel Dominguez Zendejas | 23240380 | 🔧 Firmware ESP32 y MQTT | [@IsraelDZ3](https://github.com/IsraelDZ3) |
-| Jesus Fernandez Olmos | 23240357 | 🧠 Backend Python e IA | [@FFO76-0](https://github.com/FFO76-0) |
-| Emilio Uriel Rocha Manzano | 23240356 | 🔩 Diseño de hardware y CAD | [@23240356-Uriel](https://github.com/23240356-Uriel) |
- 
+| Israel Domínguez Zendejas | 23240380 | 🔧 Firmware ESP32 y MQTT | [@IsraelDZ3](https://github.com/IsraelDZ3) |
+| Jesús Fernández Olmos | 23240357 | 🧠 Backend Python e IA | [@Jesus-MV056](https://github.com/Jesus-MV056) |
+| Emilio Uriel Rocha Manzano | 23240356 | 🔩 Diseño de hardware e Interfaz | [@23240356-Uriel](https://github.com/23240356-Uriel) |
+
 ---
 
-<!--Indice, talves se modifique en el transcurso-->
-
 ## 📑 Contenido
- 
+
 1. [Descripción general](#-descripción-general)
 2. [Funcionamiento](#-funcionamiento)
 3. [Estructura del repositorio](#-estructura-del-repositorio)
 4. [Arquitectura del sistema](#️-arquitectura-del-sistema)
-5. [Hardware](#️-hardware)
+5. [Hardware y Carcasa](#️-hardware-y-carcasa)
 6. [Software y firmware](#-software-y-firmware)
 7. [Inteligencia artificial](#-inteligencia-artificial)
 8. [Interfaz web](#-interfaz-web)
@@ -42,310 +34,274 @@
 10. [HAL](#-hal--hardware-abstraction-layer)
 11. [Esquema Firebase](#-esquema-firebase)
 12. [Retos técnicos](#️-retos-técnicos-encontrados)
+
 ---
 
-<!-- En base a documentacion ya echa anteriormente esta es la descripcion-->
 ## 📌 Descripción General
- 
-**OmniDock** es una alcancía inteligente pensada para **personas con discapacidad visual, adultos mayores y pequeños comerciantes**, quienes tienen dificultad para identificar billetes y monedas por sí mismos y se exponen a fraudes o al llamado "robo hormiga". El sistema recibe el dinero, **valida los billetes con una cámara y un modelo de IA, clasifica mecánicamente las monedas, anuncia cada ingreso en voz alta** y resguarda todo tras una puerta que **solo se abre con la huella del dueño**.
- 
-A diferencia de una alcancía común o de un lector de billetes aislado, OmniDock integra en un solo dispositivo **validación, conteo, audio y custodia biométrica**, y permite a un familiar de apoyo **consultar el saldo y bloquear el sistema de forma remota** desde una interfaz web de alto contraste, todo con componentes accesibles y de bajo costo.
- 
----
 
-<!--Podria cambiar en el transcurso depende de la complejidad futura-->
+**OmniDock** es una alcancía inteligente pensada para **personas con discapacidad visual, adultos mayores y pequeños comerciantes**, quienes tienen dificultad para identificar billetes y monedas por sí mismos y se exponen a fraudes o al llamado "robo hormiga". El sistema recibe el dinero, **valida los billetes con una cámara y un algoritmo de visión artificial, clasifica mecánicamente las monedas, anuncia cada ingreso en voz alta** y resguarda todo tras una puerta que **solo se abre con la huella del dueño**.
+
+A diferencia de una alcancía común o de un lector de billetes aislado, OmniDock integra en un solo dispositivo **validación, conteo, audio y custodia biométrica**, y permite a un familiar de apoyo **consultar el saldo (gráfica en tiempo real) y bloquear el sistema de forma remota** desde un Dashboard IoT, todo con componentes accesibles y de bajo costo.
+
+---
 
 ## ⚙️ Funcionamiento
- 
+
+```text
+ ① Inserta        ② Procesa         ③ Clasifica        ④ Valida        ⑤ Asegura        ⑥ Retiro
+   dinero   ──▶     el ingreso  ──▶   e identifica ──▶   por voz   ──▶  e incrementa ──▶  seguro
 ```
- ① Inserta        ② Procesa         ③ Clasifica        ④ Valida         ⑤ Asegura        ⑥ Retiro
-   dinero    ──▶    el ingreso  ──▶   e identifica ──▶  por voz    ──▶  e incrementa ──▶  seguro
-```
-
-
-
 
 | Paso | Etapa | Qué sucede |
 |:----:|-------|-----------|
 | 1 | **Inserta dinero** | El usuario coloca un billete o una moneda en su ranura correspondiente. |
-| 2 | **Procesa el ingreso** | Un sensor infrarrojo detecta el billete en la ranura y activa el motorreductor que lo arrastra (las monedas ruedan por la rampa clasificadora). |
-| 3 | **Clasifica e identifica** | La **ESP32-CAM** fotografía el billete y el servidor de IA lo analiza; las monedas caen por tamaño y activan su sensor IR respectivo (**$1, $2, $5 y $10**). |
-| 4 | **Valida por voz** | El **DFPlayer Mini** anuncia el resultado: _"Billete de cincuenta pesos aceptado"_ / _"Moneda de diez pesos"_. Si el billete es rechazado, el motor gira en reversa, lo devuelve y el sistema avisa _"Billete rechazado"_. |
-| 5 | **Asegura e incrementa** | Se suma al saldo total y el dinero se almacena en los compartimentos internos. |
-| 6 | **Retiro seguro** | El dueño coloca su huella en el **AS608**; si es válida, el servomotor libera el seguro y los resortes de tensión abren la puerta. Al retirar el dinero, el contador se reinicia. |
- 
-El **reed switch** vigila en todo momento si la puerta está abierta o cerrada, de modo que cualquier apertura no autorizada puede reportarse al familiar de apoyo.
+| 2 | **Procesa el ingreso** | Una barrera infrarroja de 5 mm detecta el billete en la ranura y activa el motorreductor que lo arrastra (las monedas ruedan por un riel con una ventana para cada moneda y 4 barreras IR entre ellas). |
+| 3 | **Clasifica e identifica** | La **ESP32-CAM S3** fotografía el billete y el servidor de IA lo analiza; cada moneda cae por la ventana de su tamaño y se reconoce por la última barrera IR que cruzó antes de caer (**$1, $2, $5 y $10**). |
+| 4 | **Valida por voz** | El **DFPlayer Mini** anuncia el resultado: _"Billete de cincuenta pesos aceptado"_ / _"Moneda de diez pesos"_. Si el billete es rechazado, el motor gira en reversa, lo devuelve y el sistema avisa _"Billete no reconocido"_. |
+| 5 | **Asegura e incrementa** | Se suma al saldo total y los datos se sincronizan en tiempo real con Firebase RTDB. |
+| 6 | **Retiro seguro** | El dueño coloca su huella en el **AS608**; si es válida, el servomotor libera el seguro. El **reed switch MC-38** vigila en todo momento si la puerta se fuerza sin autorización y envía alertas al Dashboard web. |
 
 ---
-
-<!--En base a la documentacion de la V.Tapia-->
 
 ## 🗂️ Estructura del Repositorio
- 
-```
+
+Cumpliendo estrictamente con la rúbrica del proyecto final:
+
+```text
 equipo-23-omnidock/
-├── docs/           ← Reporte PDF, manuales, HAL.md
-├── firmware/       ← MicroPython ESP32 y ESP32-CAM
-├── servidor/       ← Python: IA + MQTT bridge + requirements.txt
-├── interfaz/       ← Dashboard web / Firebase config
-├── hardware/       ← Esquemático Fritzing (.fzz) + exportado (.png y .pdf)
-├── media/          ← Fotos del prototipo + GIF o link al video
-└── README.md       ← Este documento
+├── firmware/
+│   ├── main.py            ← Programa de la ESP32 principal (se sube como main.py)
+│   ├── config.example.py  ← Plantilla de credenciales Wi-Fi/MQTT (copiar a config.py)
+│   ├── hal/               ← Abstracción de hardware (dispositivos.py)
+│   ├── cam/               ← Programa de la ESP32-S3 CAM (cam_s3.py, se sube como main.py)
+│   ├── pruebas/           ← Pruebas por componente para Thonny (prueba1 a prueba9)
+│   └── audios/            ← generar_audios.py y los MP3 de la microSD
+├── servidor/
+│   ├── iniciar.ps1        ← Enciende la zona móvil, busca la cámara y arranca todo
+│   ├── zona_movil.ps1     ← Enciende la zona móvil de Windows
+│   ├── mqtt_bridge.py     ← Puente Mosquitto-Firebase, IA de billetes y saldo
+│   ├── requirements.txt   ← Dependencias pip
+│   ├── ia/                ← Red de billetes (red_billetes.py, clasificador.py, calibrar.py, modelo/)
+│   └── mosquitto/         ← Configuración del broker
+├── firebase/
+│   ├── reglas.json        ← Reglas de seguridad RTDB
+│   └── esquema.md         ← Documentación de colecciones
+├── hardware/
+│   ├── README.md          ← Descripción de conexiones
+│   ├── InstruccionesArmado.md
+│   ├── GuiaConexion.md    ← Conexión paso a paso y qué medir con el multímetro
+│   ├── esquematico.png    ← Diagrama de circuito
+│   └── stl/               ← Las 8 piezas de la carcasa para imprimir y su guía
+├── interfaz/
+│   ├── index.html         ← Dashboard IoT con Chart.js
+│   └── README.md          ← Documentación frontend
+├── media/                 ← Diagrama 2D, armado 3D, vistas de la carcasa y fotos del prototipo
+├── docs/
+│   ├── HAL.md             ← Mapeo de pines hardware
+│   └── reporte_final.md   ← Reporte final (se exporta a reporte_final.pdf)
+├── ARRANQUE.md            ← Cómo encender todo, paso a paso
+└── README.md              ← Este documento
 ```
- 
-> ⚠️ `software/` no existe en este repositorio. El backend de este curso siempre va en `servidor/`.
- 
+
 ---
-
-
-<!--Esto aun sigue en duda(pendiente) pero esta es la idea-->
-
 
 ## 🏗️ Arquitectura del Sistema
- 
-El sistema se organiza en tres capas:
- 
+
+El sistema utiliza un **Broker Mosquitto Local** (PC del equipo) para máxima velocidad y privacidad en la transmisión de imágenes y telemetría, prescindiendo de brokers públicos.
+
 | Capa | Responsabilidad |
 |------|-----------------|
-| **1. Percepción (Edge)** | Clasificación mecánica de monedas con barreras infrarrojas (FC-51) y captura de billetes con la ESP32-CAM S3. |
-| **2. Control (Firmware)** | Lógica de acceso biométrico (AS608) y accionamiento electromecánico (servomotor y motor DC). |
-| **3. Telemetría (Backend)** | Sincronización asíncrona de transacciones hacia un servidor Python mediante **MQTT** (`broker.hivemq.com`, puerto 1883). |
- 
-> 🚧 **Pendiente:** insertar el diagrama de arquitectura como imagen (flujo completo ESP32 / ESP32-CAM ↔ Broker MQTT ↔ Servidor IA ↔ Firebase ↔ Interfaz web).
-> Guardar en `hardware/` y actualizar la ruta.
- 
-<!-- ![Arquitectura del sistema](hardware/arquitectura.png) -->
- 
+| **1. Percepción (Edge)** | Clasificación de monedas por ventanas con 4 barreras IR entre ellas y detección/captura de billetes (5.ª barrera IR de 5 mm + ESP32-CAM S3). Autenticación biométrica (AS608) y monitoreo magnético (MC-38). Publicación MQTT vía MicroPython. |
+| **2. Control (Servidor)**| Recepción MQTT, procesamiento de imagen con `OpenCV` + `BankNote-Net (ONNX)` + red neuronal en `NumPy` para clasificación de billetes. Generación de comandos hacia actuadores. |
+| **3. Telemetría (Nube)** | El servidor escribe el historial en `Firebase RTDB`. El dashboard web lee vía WebSockets para mostrar gráficas y alertas en tiempo real. |
 
+### Tópicos MQTT (Broker Mosquitto Local)
 
- ### Tópicos MQTT
- 
-Broker público: `broker.hivemq.com:1883`. El servidor se suscribe a `omnivault/#`.
- 
 | Tópico | Dirección | Descripción | Estado |
 |--------|-----------|-------------|--------|
-| `omnivault/sensor/moneda` | ESP32 → Broker | Moneda detectada en la rampa (IR) | ✅ Implementado |
-| `omnivault/sensor/huella` | ESP32 → Broker | Usuario identificado por el lector de huella | 🚧 En desarrollo |
-| `omnivault/cam/frame` | ESP32-CAM → Broker | Frame del billete (Base64 JPEG) | 🚧 En desarrollo |
-| `omnivault/actuador/puerta/cmd` | Broker → ESP32 | Abrir / cerrar el seguro de la puerta | ✅ Implementado |
-| `omnivault/actuador/audio/cmd` | Broker → ESP32 | Pista de audio a reproducir (DFPlayer) | 🚧 En desarrollo |
- 
-> ⚠️ **Nota de nomenclatura:** el prefijo de los tópicos en el código es `omnivault/` (nombre anterior del proyecto). Si se renombra a `omnidock/`, hay que cambiarlo a la vez en `firmware/main.py`, `servidor/app.py` y `docs/HAL.md`.
- 
+| `omnidock/sensor/moneda` | ESP32 → Broker | Moneda detectada en la rampa ($1, $2, $5, $10) | ✅ Implementado |
+| `omnidock/sensor/billete_in`| ESP32 → Broker | Presencia de billete en ranura de entrada | ✅ Implementado |
+| `omnidock/sensor/huella` | ESP32 → Broker | Usuario identificado (ID) por el lector AS608 | ✅ Implementado |
+| `omnidock/sensor/puerta` | ESP32 → Broker | Estado físico de la puerta (Reed Switch MC-38) | ✅ Implementado |
+| `omnidock/cam/frame` | CAM → Broker | Fotograma de respaldo (la foto se pide por HTTP `/capture`) | ✅ Implementado |
+| `omnidock/actuador/puerta/cmd`| Broker → ESP32 | Abrir/cerrar seguro del servomotor MG90S | ✅ Implementado |
+| `omnidock/actuador/motor/cmd` | Broker → ESP32 | Avanzar, expulsar o detener el motor de billetes | ✅ Implementado |
+| `omnidock/actuador/audio/cmd` | Broker → ESP32 | Pista MP3 a reproducir en el DFPlayer Mini | ✅ Implementado |
+| `omnidock/actuador/huella/cmd` | Broker → ESP32 | Registrar una huella nueva en el AS608 | ✅ Implementado |
+| `omnidock/actuador/luz/cmd` | Broker → ESP32 | Prender o apagar los LED blancos de la cámara | ✅ Implementado |
+| `omnidock/servidor/saldo` | Servidor → Interfaz| Resumen JSON de saldo, desglose e historial | ✅ Implementado |
+
 ---
 
-<!--Anexar lo faltante de presupuesto NOTA-->
+## 🛠️ Hardware y Carcasa
 
-## 🛠️ Hardware
- 
-| # | Componente | Tipo | Cantidad | Costo aprox. MXN |
-|---|-----------|------|----------|-----------------|
+*Carcasa cerrada impresa en 3D (PLA negro, 4 módulos apilables) que oculta las protoboards y el cableado. Las piezas están en [`hardware/stl/`](hardware/stl/).*
+
+| Frente | Atrás | Corte | Explosionada |
+|---|---|---|---|
+| ![frente](media/carcasa_frente.png) | ![atrás](media/carcasa_atras.png) | ![corte](media/carcasa_corte.png) | ![explosionada](media/carcasa_explosionada.png) |
+
+| # | Componente | Tipo | Cantidad | Costo MXN |
+|---|-----------|------|----------|-----------|
 | 1 | ESP32 DevKit V1 | Microcontrolador | 1 | $130 |
-| 2 | ESP32-CAM S3 (OV2640, USB-C) | Cámara | 1 | $330 |
-| 3 | Módulo infrarrojo FC-51 | Sensor | 5 (1 ranura de billetes + 4 rampa de monedas) | $125 |
-| 4 | Lector de huella óptico AS608 | Sensor · ⭐ componente estrella | 1 | $290 |
+| 2 | Freenove ESP32-S3 WROOM CAM (GC0308) | Cámara | 1 | $330 |
+| 3 | Barrera IR 5 mm (par LED IR 940 nm + fototransistor; 100 Ω / 100 kΩ, en la ranura 100 Ω / 10 kΩ) | Sensor | 5 pares | $75 |
+| 4 | Lector de huella óptico AS608 | Sensor estrella | 1 | $290 |
 | 5 | Sensor magnético Reed Switch MC-38 | Sensor | 1 | $50 |
-| 6 | Servomotor MG90S | Actuador (seguro de la puerta) | 1 | $68 |
-| 7 | Motorreductor DC 1:48 + llanta de goma | Actuador (tracción de billetes) | 1 | $70 |
-| 8 | Módulo puente H L298 | Driver del motor (PWM y sentido de giro) | 1 | $82 |
-| 9 | Reproductor MP3 DFPlayer Mini | Actuador (audio) | 1 | $63 |
-| 10 | Altavoz pequeño 8 Ω, 2–3 W | Actuador (audio) | 1 | _Pendiente_ |
-| 11 | Tarjeta microSD 2–8 GB | Almacenamiento de audios | 1 | _Pendiente_ |
-| 12 | Módulo de fuente MB102 para protoboard | Energía | 1 | $135 |
-| 13 | Eliminador de corriente 9 V, 1–2 A | Energía | 1 | $140 |
-| 14 | Protoboard de 830 puntos | Conectividad | 1 | _Pendiente_ |
-| 15 | Cables Dupont surtidos | Conectividad | 1 paquete | _Pendiente_ |
-| 16 | Planchas de MDF de 3 mm (o cartón batería en prototipo) | Carcasa | — | _Pendiente_ |
-| 17 | Resortes de tensión (expulsión de la puerta) | Carcasa | — | _Pendiente_ |
-| **Subtotal actual** | | | | **$1,483 MXN** _(sin partidas pendientes)_ |
- 
-> 🚧 **Pendiente:** actualizar el total cuando se cotice el resto de las partidas
+| 6 | Servomotor MG90S | Actuador | 1 | $68 |
+| 7 | Motorreductor DC 1:48 + llanta | Actuador | 1 | $70 |
+| 8 | Módulo puente H L298N | Driver PWM | 1 | $82 |
+| 9 | Reproductor MP3 DFPlayer Mini | Actuador audio | 1 | $63 |
+| 10 | Altavoz pequeño 8 Ω, 3 W | Actuador audio | 1 | $45 |
+| 11 | Tarjeta microSD 8 GB | Almacenamiento | 1 | $85 |
+| 12 | Cargador 5 V / 3 A con clema (alimenta toda la alcancía) | Energía | 1 | $140 |
+| 13 | Protoboard de 830 puntos | Conectividad | 2 | $150 |
+| 14 | Cables Dupont surtidos | Conectividad | 1 paquete | $55 |
+| 15 | Rollo de filamento PLA negro 1 kg (carcasa impresa en 3D) | Carcasa | 1 rollo | $280 |
+| 16 | Tornillería M3 (30 M3×10 + 1 M3×50) | Carcasa | 1 juego | $45 |
+| **Total** | | | | **$1,958 MXN** |
 
-
-
+Además: resistencias (100 Ω, 220 Ω, 1 kΩ, 10 kΩ y 100 kΩ), capacitores (1000 µF, 100 µF y 100 nF) y 3 LED blancos.
 
 ### Cumplimiento de requisitos de la materia
- 
+
 | Requisito | Cumplimiento |
 |-----------|--------------|
-| Mínimo 3 sensores | ✅ Infrarrojos FC-51 (×5), lector de huella AS608, reed switch MC-38 |
-| Mínimo 3 actuadores reales | ✅ Servomotor MG90S, motorreductor DC con puente H, DFPlayer Mini + altavoz |
-| Cámara | ✅ ESP32-CAM S3 |
-| Componente estrella (no convencional) | ✅ Lector de huella dactilar AS608 |
- 
+| Mínimo 3 sensores | ✅ Barreras infrarrojas de 5 mm LED IR + fototransistor (×5: 4 en riel de monedas y 1 en ranura de billetes), lector de huella AS608, reed switch MC-38 |
+| Mínimo 3 actuadores reales | ✅ Servomotor MG90S, motorreductor DC con puente H L298N, DFPlayer Mini + altavoz |
+| Cámara | ✅ ESP32-S3 CAM |
+| Componente estrella (no convencional)| ✅ Lector de huella dactilar óptico AS608 |
 
+### Diagrama de conexiones
 
+El esquemático completo se encuentra exportado dentro de la carpeta `hardware/`.
 
+![Diagrama de conexiones](hardware/esquematico.png)
 
- ### Diagrama de conexiones
- 
-> 🚧 **Pendiente:** insertar el esquemático de conexiones (Fritzing, `.fzz` + `.png`/`.pdf`) en `hardware/`.
- 
-<!-- ![Diagrama de conexiones](hardware/diagrama.png) -->
- 
+![Armado dentro de la carcasa](media/armado_3D_carcasa.png)
+
+Conexión paso a paso y valores a medir: [`hardware/GuiaConexion.md`](hardware/GuiaConexion.md).
+
 ---
 
-<!--Esta parte esta en duda-->
-
 ## 💻 Software y Firmware
- 
-### Requisitos del servidor Python
- 
+
+**1. Requisitos del servidor Python (Python 3.10 o más nuevo):**
 ```bash
 pip install -r servidor/requirements.txt
 ```
 
-
-<!--Mas adelante volver a checar para actualizar-->
-### Cómo ejecutar el sistema completo
- 
-**1. Broker MQTT:** el proyecto usa el broker público `broker.hivemq.com`, por lo que no es necesario levantar uno local.
- 
-**2. Configurar y cargar el firmware en la ESP32:**
-Editar en `firmware/main.py` las constantes `WIFI_SSID` y `WIFI_PASS` con la red local. Abrir Thonny → conectar la ESP32 → cargar `main.py` y `dispositivos.py` desde la carpeta `firmware/`.
- 
-**3. Ejecutar el servidor:**
+**Broker Mosquitto local (puertos 1883 y 8884 WebSockets):** crea el usuario una vez y arráncalo desde `servidor/mosquitto/` (detalles en [`servidor/mosquitto/LEEME.md`](servidor/mosquitto/LEEME.md)):
+```bash
+cd servidor/mosquitto
+mosquitto_passwd -c passwd omnidock
+mosquitto -c omnidock.conf -v
 ```
+
+**2. Cargar el firmware en la ESP32 y ESP32-CAM S3:**
+Crear el archivo `firmware/config.py` copiando `config.example.py` (está ignorado por Git: ahí van los nombres y contraseñas de las redes). La primera red es la **zona móvil de Windows** de la laptop (2.4 GHz), con broker `192.168.137.1`; así funciona igual en casa y en la escuela. Cargar `main.py`, `config.py` y la carpeta `hal/` con `dispositivos.py` en la ESP32 principal; y `cam_s3.py` (como main.py) junto a `config.py` en la ESP32-CAM S3. Para revisar cada componente por separado están `firmware/pruebas/prueba1_sensores.py` a `prueba9_barreras_monedas.py` (se corren en Thonny).
+
+**3. Ejecutar el servidor puente (IA + Firebase):** pon `credenciales_firebase.json` (cuenta de servicio de Firebase) dentro de `servidor/` y, en PowerShell:
+```powershell
 cd servidor
-python app.py
+powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
 ```
-El servidor se conecta al broker, se suscribe a `omnivault/#` e imprime en consola cada mensaje recibido (JSON o texto).
- 
+`iniciar.ps1` enciende la zona móvil, encuentra la IP de la cámara, abre el dashboard y arranca `mqtt_bridge.py` (`-SinFirebase` para probar sin internet). Guía completa de encendido: [`ARRANQUE.md`](ARRANQUE.md).
+La IA usa el modelo `servidor/ia/modelo_billetes.npz`, que se entrena con fotos de la propia cámara (`python ia/calibrar.py capturar …`, `entrenar` y `probar`; pasos en [`servidor/ia/LEEME.md`](servidor/ia/LEEME.md)).
 
-<!--********REVISAR-->
+**4. Abrir la interfaz web:**
+Abrir el archivo `interfaz/index.html` en el navegador de la laptop (lo abre `iniciar.ps1`); se conecta solo a `ws://127.0.0.1:8884` por WebSockets.
 
- ### Archivos principales
- 
-| Archivo | Descripción |
-|---------|-------------|
-| `firmware/main.py` | Conexión WiFi/MQTT, publicación de monedas y recepción de comandos de la puerta. |
-| `firmware/dispositivos.py` | Clases `SensorMoneda` (con anti-rebote de 500 ms) y `ServoPuerta`. |
-| `servidor/app.py` | Cliente MQTT que escucha la telemetría del sistema. |
-| `docs/HAL.md` | Tabla de pines y tópicos. |
-
-
-
-<!--En duda, revisar******-->
-
-### Librerías ESP32 (MicroPython — corren en la placa)
- 
-| Librería | Uso |
-|---------|-----|
-| `umqtt.simple` | Cliente MQTT en la ESP32 |
-| `machine` | Control de pines GPIO (`Pin`) y PWM del servomotor; UART para AS608 y DFPlayer |
-| `network` | Conexión WiFi |
-| `ujson` | Serialización de los mensajes JSON |
-| `time` | Temporización y anti-rebote del sensor IR |
-| _otras según proyecto_ | _Pendiente (driver AS608, control DFPlayer)_ |
-
-
-
-<!--Revisar ciertos puntos en el momento indicado-->
+---
 
 ## 🧠 Inteligencia Artificial
- 
-- **Modelo:** _Pendiente (OpenCV / MediaPipe / TensorFlow Lite / otro)_
-- **Qué detecta:** clasificación de las imágenes del billete capturadas por la ESP32-CAM para **identificar su denominación y descartar billetes falsos, doblados o dañados**.
+
+- **Modelo:** transferencia de aprendizaje. La red **BankNote-Net** (ONNX, ya entrenada con billetes de varios países, incluidos pesos mexicanos) saca las características de la foto con `cv2.dnn`, y una red neuronal pequeña en **NumPy**, entrenada con fotos de la propia cámara, decide la denominación. Código en `servidor/ia/` (`red_billetes.py`, `clasificador.py`, `calibrar.py`).
+- **Qué detecta:** billetes mexicanos de **$20, $50, $100, $200 y $500**, más una clase "nada" (ranura vacía, papel u objetos) para rechazar lo desconocido.
 - **Cómo toma decisiones:**
-  - Billete válido → publica comando de avance al motor + pista de audio con la denominación + suma al saldo.
-  - Billete no válido o ilegible → publica comando de **reversa** + audio _"Billete rechazado"_.
-- **Confianza mínima aceptada:** _Pendiente (%)_
+  - Junta **hasta 3 fotos útiles** mientras el billete avanza (`STEP`, hasta 6 avances), con los LED blancos prendidos; descarta las fotos donde el billete todavía no llega.
+  - **Billete válido:** si la probabilidad es ≥ 0.65 y le gana por ≥ 0.15 a la segunda opción (con ≥ 0.93 basta una foto; si no, toma hasta 3), publica `PULL`, suma al saldo, anuncia la denominación por voz y guarda el evento en Firebase.
+  - **Billete rechazado:** si no alcanza la confianza o parece algo desconocido, publica `REJECT`, el motor lo devuelve y suena el aviso.
+- **Entrenamiento:** `python ia/calibrar.py capturar …`, `entrenar` y `probar` (pasos en `servidor/ia/LEEME.md`). Con 580 fotos reales de 60 billetes más 300 sintéticas, la variante elegida reconoce **196 de 202** billetes que nunca vio y **no se equivoca en ninguno**.
+
 ---
-
-
-
-
-
-<!--Revisar ciertos puntos en el momento indicado-->
 
 ## 🖥️ Interfaz Web
- 
-Dashboard de **alto contraste y lectura sencilla**, diseñado para el **familiar de apoyo**.
- 
+
+Dashboard de **alto contraste y lectura sencilla** ubicado en `interfaz/index.html`, diseñado para el monitoreo completo del sistema.
+
 | Elemento | Descripción |
 |----------|-------------|
-| 💰 Saldo total | Monto acumulado dentro de la alcancía |
-| 💵 Desglose | Cantidad de billetes y monedas por denominación |
-| 🚪 Estado de la puerta | Cerrada (segura) / abierta, según el reed switch |
-| 🔴 Bloqueo remoto | Botón de emergencia para bloquear el sistema |
-| 📅 Historial | Registro de ingresos y retiros guardado en la nube |
- 
-> 🚧 **Pendiente:** captura de pantalla y enlace de despliegue (código en `interfaz/`).
- 
+| 💰 Saldo total | Monto acumulado actualizado en tiempo real vía WebSockets |
+| 📈 Gráfica Histórica | Trazado Chart.js con la evolución de ingresos monetarios |
+| 💵 Desglose | Conteo individual de monedas y billetes ingresados |
+| 🚪 Estado de la puerta | Indicador visual (Segura / Alerta apertura) en sincronía con el MC-38 |
+| 🔴 Control remoto | Botones para liberar o bloquear el seguro biométrico a distancia y registrar nuevas huellas dactilares |
+| 📅 Historial y Alertas | Bitácora en vivo que marca en rojo intenso cualquier evento de seguridad (rechazos biométricos o billetes falsos) |
+
 ---
-
-
-
 
 ## 🎥 Demostración
- 
-**Video de avance (YouTube):** [▶️ Canal OmniDock](https://youtube.com/@omnidock_sistemasprogramables?si=SbqNf1KXrRyeVOAZ)
 
+**Reporte final:** [`docs/reporte_final.md`](docs/reporte_final.md)
 
-
-
+**Video de demostración (YouTube):** [▶️ Canal Oficial OmniDock](https://youtube.com/@omnidock_sistemasprogramables?si=SbqNf1KXrRyeVOAZ)
 
 ### Fotos del prototipo final
- 
-> 🚧 **Pendiente:** agregar las fotografías en `media/`.
- 
-| Vista frontal | Vista interna | Sistema en operación |
-|--------------|---------------|----------------------|
-| _Pendiente_ | _Pendiente_ | _Pendiente_ |
- 
-<!-- ![frontal](media/prototipo-frontal.jpg) | ![interna](media/prototipo-interno.jpg) | ![operacion](media/sistema-operacion.jpg) -->
- 
+
+| Vista frontal | Evidencia del Circuito |
+|--------------|------------------------|
+| ![frontal](media/prototipo-frontal.jpg) | ![circuito](media/circuito.jpg) |
+
 ---
-
-
-
-
-
 
 ## 📋 HAL — Hardware Abstraction Layer
- 
+
 Documento completo: [`docs/HAL.md`](docs/HAL.md).
- 
-| # | Componente | Pin ESP32 | E/S | Voltaje | Tópico MQTT | Formato / Unidad |
-|---|-----------|-----------|-----|---------|-------------|------------------|
-| 1 | Sensor IR FC-51 (monedas) | GPIO 13 | Entrada | 3.3 V | `omnivault/sensor/moneda` | JSON `{"estado": int}` (0 = detectado) |
-| 2 | Lector de huella AS608 | GPIO 16 (RX2) | Entrada | 3.3 V | `omnivault/sensor/huella` | JSON `{"id_usuario": int}` (0–127) |
-| 3 | Servomotor del seguro (SG90 / MG90S) | GPIO 2 | Salida | 5.0 V | `omnivault/actuador/puerta/cmd` | String `"OPEN"` / `"CLOSE"` |
-| 4 | DFPlayer Mini (audio) | GPIO 27 | Salida | 5.0 V | `omnivault/actuador/audio/cmd` | JSON `{"track": int}` (1–10) |
-| 5 | Cámara ESP32-CAM S3 | UART 0 | E/S | 5.0 V | `omnivault/cam/frame` | String (Base64 JPEG) |
- 
-> 🚧 **Pendiente de asignar pin:** los otros 3 sensores IR de la rampa de monedas, el IR de la ranura de billetes, el reed switch de la puerta y el motorreductor con puente H.
- 
+
+| Componente | Pin ESP32 | E/S | Tópico MQTT | Formato |
+|-----------|-----------|-----|-------------|---------|
+| Barrera IR 0 Monedas — antes de la ventana de $1 | GPIO 13 | Entrada (3.3 V, 100 kΩ pull-up) | `omnidock/sensor/moneda` | JSON `{"valor": 1\|2\|5\|10}` |
+| Barrera IR 1 Monedas — entre $1 y $2 | GPIO 14 | Entrada (3.3 V, 100 kΩ pull-up) | `omnidock/sensor/moneda` | JSON `{"valor": 2\|5\|10}` |
+| Barrera IR 2 Monedas — entre $2 y $5 | GPIO 26 | Entrada (3.3 V, 100 kΩ pull-up) | `omnidock/sensor/moneda` | JSON `{"valor": 5\|10}` |
+| Barrera IR 3 Monedas — entre $5 y $10 | GPIO 33 | Entrada (3.3 V, 100 kΩ pull-up) | `omnidock/sensor/moneda` | JSON `{"valor": 10}` |
+| Barrera IR Ranura Billete (5 mm) | GPIO 32 | ADC (3.3 V, 10 kΩ pull-up) | `omnidock/sensor/billete_in` | JSON `{"detectado": 1}` |
+| Reed Switch Puerta (MC-38)| GPIO 15 | Entrada (3.3 V) | `omnidock/sensor/puerta` | JSON `{"abierta": bool}` |
+| Lector Huella AS608 | **GPIO 5 / 4** | UART2 (3.3 V) | `omnidock/sensor/huella` | JSON `{"id": int, "acceso": true}` |
+| Servomotor Seguro (MG90S) | GPIO 2 | PWM (5.0 V) | `omnidock/actuador/puerta/cmd`| Texto `"OPEN"` / `"CLOSE"` |
+| L298N (Motor DC Billetes) | 18, 19, 21 | Digital (motor a 5.0 V) | `omnidock/actuador/motor/cmd` | Texto `"PULL"` / `"REJECT"` |
+| DFPlayer Mini (Audio MP3) | GPIO 27 / 25| UART1 (5.0 V) | `omnidock/actuador/audio/cmd` | JSON `{"pista": int}` |
+| Cámara ESP32-CAM S3 | Wi-Fi (HTTP `/capture`) | Alimentación 5.0 V | `omnidock/cam/frame` (respaldo) | Imagen 160×120 |
+| 3 LED blancos de la cámara | GPIO 23 | Salida (prenden con 0) | `omnidock/actuador/luz/cmd` | Texto `"ON"` / `"OFF"` |
+
 ---
-
-
-<!--Revisar punto-->
 
 ## 🔥 Esquema Firebase
- 
-> 🚧 **Borrador:** estructura propuesta, sujeta a ajustes durante la integración.
- 
-```
+
+La base de datos se estructuró exactamente en tres colecciones principales dentro de Firebase RTDB para cumplir con los lineamientos de integración de la materia. (Detalles en `firebase/esquema.md`).
+
+```text
 /omnidock/
-  /ingresos/{timestamp}/
-      tipo: "billete" | "moneda"
-      denominacion: 50
-      confianza: 0.92
-  /eventos_seguridad/{timestamp}/
-      evento: "huella_valida" | "huella_invalida" | "puerta_abierta"
+  /lecturas/{timestamp}/
+      sensor: "rampa_monedas" | "as608" | "mc38"
+      valor/estado: [datos del evento]
+  /eventos_ia/{timestamp}/
+      deteccion: "billete_100_mxn" | "rechazado"
+      confianza: 0.88
   /estado_actual/
-      saldo_total: 150
-      puerta: "CERRADA"
-      bloqueo_remoto: false
+      saldo_total: 670
+      puerta_abierta: false
+      monedas: {...}
+      billetes: {...}
 ```
- 
+
 ---
 
-
 ## ⚠️ Retos técnicos encontrados
- 
-_Problemas conocidos del Sprint 1 (esta sección se completará al finalizar el proyecto y alimenta las conclusiones del reporte):_
- 
-1. **Emulación de actuadores:** el puente H y el motor DC operan en modo simulación de estados lógicos mientras finaliza el ensamble en el chasis de MDF.
-2. **Latencia asíncrona:** el broker MQTT público presenta una latencia variable (150 ms – 600 ms).
-3. **Falsos positivos del sensor IR:** se requiere un *debounce* (anti-rebote) por software de 500 ms para evitar conteos dobles.
+
+1. **Caída de voltaje en alimentación:** los picos del motor y del servo reiniciaban la ESP32, y la ESP32-S3 CAM no llegaba a conectarse al Wi-Fi si compartía fuente. Quedaron **dos fuentes**: un **cargador de 5 V / 3 A** para el circuito y la ESP32 (por VIN), y la **MB102** con un eliminador de 9 V solo para la cámara (sin tarjeta SD). El riel de 3.3 V sale del pin 3V3 de la ESP32, hay 100 µF junto a cada placa y actuador, y todos los GND van unidos.
+2. **Pines UART en placa de 30 pines:** El diseño teórico utilizaba los GPIO 16 y 17 para el lector biométrico AS608, pero la tarjeta de desarrollo física de 30 pines no los exponía. Se solucionó reasignando el bus UART2 por software a los pines 5 y 4.
+3. **Monedas rodando muy rápido:** una moneda corta cada haz solo 0.8–4 ms, y midiendo en milisegundos se perdían. Las barreras se leen por interrupción y se miden en microsegundos (`time.ticks_us()`), aceptando pulsos desde 0.5 ms; la moneda vale según la última barrera que cruzó antes de caer.
+4. **Bloqueo Wi-Fi interno (`OSError`):** El ESP32 se bloqueaba frecuentemente al hacer reinicios suaves en Thonny o reconexiones. Se mitigó implementando una rutina en `main.py` que apaga y enciende la interfaz WLAN (`wlan.active(False)`) para limpiar el estado interno antes de conectar al broker.
+5. **Sensor de billetes saturado:** con 100 kΩ el receptor de la ranura no notaba el billete (subía apenas 0.15 V). Con 10 kΩ el billete sube 1.1–1.9 V sobre el reposo (1.2 V vacío, 2.4 V con billete) y el umbral (reposo + 0.50 V) se calcula solo al arrancar.
+6. **Servo caliente:** dejar el pulso PWM activo forzaba el servo contra el cerrojo (~1 A). Ahora se corta el pulso 450 ms después de moverlo.
