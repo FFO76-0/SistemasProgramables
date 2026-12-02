@@ -30,7 +30,7 @@ El firmware controla la tracción y registra distancia frontal, batería y estad
 
 ### Tópicos MQTT del ESP32
 
-El ESP32 aloja el broker local en `192.168.4.1:1883`. Usa MQTT 3.1.1 con QoS 0 y funciona dentro de la red local. Los tópicos coinciden con el [esquema de comunicaciones](firebase/FIREBASE.md) y con `mqtt_config.py`.
+El ESP32 aloja el broker local en `192.168.4.1:1883`. Usa MQTT 3.1.1 con QoS 0 y funciona dentro de la red local. Los tópicos coinciden con el [esquema de comunicaciones](firebase/esquema.md) y con `mqtt_config.py`.
 
 | Tópico | Dirección | Descripción |
 |---|---|---|
