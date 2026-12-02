@@ -41,11 +41,11 @@ El ESP32 aloja el broker local en `192.168.4.1:1883`. Usa MQTT 3.1.1 con QoS 0 y
 | `meowguard/705e4af9/front` | ESP32 → Cliente | Distancia frontal en cm o `null` |
 | `meowguard/705e4af9/battery` | ESP32 → Cliente | Voltaje de batería o `null` |
 
-Los comandos incluyen `f`, `b`, `l`, `r`, `s`, `stop`, `manual` y `auto`. Consulta la [guía de MQTT Dash](MQTT_DASH.md) para configurar los controles.
+Los comandos incluyen `f`, `b`, `l`, `r`, `s`, `stop`, `manual` y `auto`. Consulta la [Guía de MQTT](interfaz/MQTT_DASH.md)para configurar los controles.
 
 ### Firebase y ESP32-CAM
 
-Firebase funciona por HTTPS REST. El firmware publica telemetría en `sensores.json` y consulta órdenes en `actuadores/motores.json`. Requiere Wi-Fi con internet y permisos de base de datos. Consulta la [guía de Firebase](FIREBASE.md) para la configuración.
+Firebase funciona por HTTPS REST. El firmware publica telemetría en `sensores.json` y consulta órdenes en `actuadores/motores.json`. Requiere Wi-Fi con internet y permisos de base de datos. Consulta la [Guía de Firebase](firebase/FIREBASE.md) para la configuración.
 
 La ESP32-CAM sirve archivos JPEG en el endpoint `/capture`. La computadora consulta ese endpoint y ejecuta YOLO11n.
 
