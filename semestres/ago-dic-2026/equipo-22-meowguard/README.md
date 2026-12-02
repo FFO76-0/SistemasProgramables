@@ -193,6 +193,24 @@ El piloto de YOLO11n usó 231 imágenes de entrenamiento, 60 de validación y 64
 
 En el conjunto de prueba del piloto se obtuvo **24.1% de mAP50** y **10.7% de mAP50–95**. Las cifras corresponden al conjunto del piloto. Consulta los orígenes y el entrenamiento en la [guía de visión](vision/README.md). Los registros locales son `vision/data/piloto64/resumen.json` y `vision/runs/piloto/metricas_test.json`.
 
+### Broker MQTT
+
+MEOWGUARD utiliza un broker MQTT local integrado en el
+firmware del ESP32. Este broker permite la comunicación
+entre el carrito y aplicaciones externas, como MQTT Dash.
+
+La conexión se realiza mediante la red de acceso del ESP32:
+
+- Dirección IP: 192.168.4.1
+- Puerto: 1883
+- Protocolo: MQTT 3.1.1
+- QoS: 0
+- Alcance: red local
+
+No se utiliza un broker externo como Mosquitto.
+El ESP32 administra directamente las publicaciones,
+suscripciones y comandos de movimiento.
+
 ### Pruebas de software
 
 ```powershell
