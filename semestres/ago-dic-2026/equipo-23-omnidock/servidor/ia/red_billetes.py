@@ -26,16 +26,20 @@ import cv2
 import numpy as np
 
 CLASES = ["20", "50", "100", "200", "500", "nada"]
-TIPOS = ["propia", "preentrenada", "ambas"]
+TIPOS = ["propia", "preentrenada", "ambas", "color", "conjunto"]  # color = BankNote-Net + color; conjunto = las 4 votan
+MIEMBROS = ["propia", "preentrenada", "ambas", "color"]  # redes del conjunto (cada una con otra semilla)
 ARCHIVO_ONNX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "modelo", "banknote_net.onnx")
 BRILLO_MINIMO = 10      # promedio 0-255; menos que esto no hay información
+FRACCION_BILLETE = 0.30  # parte iluminada de la zona útil: con billete ~0.53, sin billete (monedas, plataforma) ~0.16
 # Valores estrictos: un rechazo solo pide volver a meter el billete, pero un error
 # abona otro valor (por ejemplo $20 en vez de $200). Bájalos SOLO si el examen de
 # calibrar.py da 0 EQUIVOCADOS y muchos rechazados, y vuelve a correr el examen.
-PROB_MINIMA = 0.85      # probabilidad mínima de la denominación elegida
-VENTAJA_MINIMA = 0.35   # diferencia mínima con la segunda opción
-LEJANIA_MAXIMA = 1.0    # 1.0 = lo más lejos que quedó un billete bueno no visto en el entrenamiento
+PROB_MINIMA = 0.65      # probabilidad mínima de la denominación elegida
+VENTAJA_MINIMA = 0.15   # diferencia mínima con la segunda opción
+LEJANIA_MAXIMA = 1.4    # 1.0 = lo más lejos que quedó un billete bueno no visto en el entrenamiento
 N_PROPIO = 364
+N_COLOR = 172           # primeros valores del descriptor propio: color por zonas e histograma de color
+PESO_COLOR = 1.5        # en la variante "color", cuánto pesa el color frente a BankNote-Net
 
 _net = None
 
@@ -67,6 +71,12 @@ def calcular_zona(billetes, vacias):
     if w < 40 or h < 30:
         return (0.0, 0.0, 1.0, 1.0)
     return (x / 160, y / 120, (x + w) / 160, (y + h) / 120)
+
+
+def hay_billete(foto, zona):
+    """True si hay algo (billete o papel) bajo la cámara; False si solo se ve la plataforma o las monedas."""
+    z = cv2.resize(recortar(foto, zona), (80, 60), interpolation=cv2.INTER_AREA)
+    return float((z.mean(axis=2) > 120).mean()) >= FRACCION_BILLETE
 
 
 # --------------------------------------------------------------- descriptores
@@ -202,6 +212,11 @@ class RedBilletes:
         self.clases = [str(c) for c in datos["clases"]]
         self.tipo = str(datos["tipo"])
         self.zona = tuple(float(q) for q in datos["zona"])
+        self.miembros = []
+        if self.tipo == "conjunto":  # varias redes guardadas en el mismo archivo con prefijo "i__"
+            for i in range(int(datos["n_miembros"])):
+                pre = f"{i}__"
+                self.miembros.append(RedBilletes({k[len(pre):]: v for k, v in datos.items() if k.startswith(pre)}))
 
     # -- proyección de los descriptores según el tipo de red
     @staticmethod
@@ -211,7 +226,11 @@ class RedBilletes:
             A = X[:, :N_PROPIO]
             d["m1"], d["s1"] = A.mean(0), A.std(0) + 0.02
             partes.append((A - d["m1"]) / d["s1"])
-        if tipo in ("preentrenada", "ambas"):
+        if tipo == "color":
+            A = X[:, :N_COLOR]
+            d["m1"], d["s1"] = A.mean(0), (A.std(0) + 0.02) / PESO_COLOR
+            partes.append((A - d["m1"]) / d["s1"])
+        if tipo in ("preentrenada", "ambas", "color"):
             B = X[:, N_PROPIO:]
             d["m2"] = B.mean(0)
             C = B - d["m2"]
@@ -226,13 +245,21 @@ class RedBilletes:
         d, partes = self.d, []
         if self.tipo in ("propia", "ambas"):
             partes.append((x[:N_PROPIO] - d["m1"]) / d["s1"])
-        if self.tipo in ("preentrenada", "ambas"):
+        if self.tipo == "color":
+            partes.append((x[:N_COLOR] - d["m1"]) / d["s1"])
+        if self.tipo in ("preentrenada", "ambas", "color"):
             partes.append(((x[N_PROPIO:] - d["m2"]) @ d["P2"]) / d["s2"])
         return np.concatenate(partes)
 
     @classmethod
     def entrenar(cls, rasgos, etiquetas, grupos, tipo, zona, epocas=50, semilla=7):
         """rasgos: salida de extraer(); etiquetas y grupos (billete físico) por foto."""
+        if tipo == "conjunto":
+            subs = [cls.entrenar(rasgos, etiquetas, grupos, t, zona, epocas, semilla + 13 * i) for i, t in enumerate(MIEMBROS)]
+            datos = {"clases": subs[0].d["clases"], "tipo": np.array("conjunto"), "zona": np.array(zona), "n_miembros": np.array(len(subs))}
+            for i, s in enumerate(subs):
+                datos.update({f"{i}__{k}": v for k, v in s.d.items()})
+            return cls(datos)
         rng = np.random.default_rng(semilla)
         clases = [c for c in CLASES if c in set(etiquetas)]
         X = np.concatenate(rasgos)
@@ -277,6 +304,10 @@ class RedBilletes:
 
     # -- uso
     def evaluar_rasgos(self, x):
+        if self.miembros:
+            # cada red vota con sus probabilidades; se promedian y la lejanía es la mediana
+            evs = [m.evaluar_rasgos(x) for m in self.miembros]
+            return np.mean([p for p, _ in evs], axis=0), float(np.median([l for _, l in evs]))
         d = self.d
         z = self._proyectar(x)
         prob = _softmax((np.maximum(z @ d["W1"] + d["b1"], 0) @ d["W2"] + d["b2"])[None])[0]
@@ -296,7 +327,9 @@ class RedBilletes:
             return None, "foto demasiado oscura: revisa los LED"
         if (z.min(axis=2) > 245).mean() > 0.4:
             return None, "foto quemada: hay demasiada luz o reflejo"
-        return self.evaluar_rasgos(describir(foto, self.zona, self.tipo != "propia"))
+        if not hay_billete(foto, self.zona):
+            return None, "el billete todavía no llega a la cámara"
+        return self.evaluar_rasgos(describir(foto, self.zona, self.tipo != "propia" and hay_preentrenada()))
 
     def decidir(self, evaluaciones):
         """Combina una o varias fotos del mismo billete: (clase o None, confianza, motivo)."""
@@ -335,7 +368,7 @@ def examen(rasgos, etiquetas, grupos, tipo, zona, fotos_por_billete=1):
     """Cada billete se prueba con una red que nunca lo vio.
     Devuelve (bien, rechazados, lista de equivocados, vistos)."""
     bien, rech, mal = 0, 0, []
-    for g in sorted({q for q, e in zip(grupos, etiquetas) if e != "nada"}):
+    for g in sorted({q for q, e in zip(grupos, etiquetas) if e != "nada" and q != "sint"}):  # las sintéticas no se examinan
         fuera = [i for i in range(len(rasgos)) if grupos[i] == g and etiquetas[i] != "nada"]
         dentro = [i for i in range(len(rasgos)) if i not in fuera]
         if len({etiquetas[i] for i in dentro if etiquetas[i] != "nada"}) < len({e for e in etiquetas if e != "nada"}):

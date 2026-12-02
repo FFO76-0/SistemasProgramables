@@ -12,7 +12,7 @@
 import time
 from hal.dispositivos import RampaBarreras
 
-rampa = RampaBarreras((13, 14, 26, 33))
+rampa = RampaBarreras((13, 14, 26, 34))
 anterior = None
 print("0 = haz libre, 1 = haz cortado. Tapa cada barrera o suelta monedas.")
 while True:

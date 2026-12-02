@@ -36,8 +36,9 @@ import cv2
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ia.clasificador import ARCHIVO_MODELO, cargar_red, capturar_frame_rapido, obtener_flujo  # noqa: E402
+from ia.sinteticas import generar as generar_sinteticas, hay_referencias  # noqa: E402
 from ia.red_billetes import (BRILLO_MINIMO, CLASES, TIPOS, RedBilletes, calcular_zona,  # noqa: E402
-                             examen, extraer, generar_desconocidos, hay_preentrenada)
+                             examen, extraer, generar_desconocidos, hay_billete, hay_preentrenada)
 
 IP_ESP32_CAM = os.environ.get("OMNIDOCK_IP_CAM", "192.168.200.207")  # la misma que en mqtt_bridge.py
 CARPETA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fotos_calibracion")
@@ -161,12 +162,19 @@ def capturar(clase, billete, cantidad):
         return
     for i in range(cantidad):
         esperar_enter(f"[{i + 1}/{cantidad}] Mete el billete de ${clase}: {FORMAS[i % 4]}. Cuando la llanta lo detenga, Enter...")
-        for k in range(FOTOS):
-            if k:
+        k = intentos = 0
+        while k < FOTOS and intentos < FOTOS + 3:
+            if intentos:
                 avanzar()
+            intentos += 1
             foto = pedir_foto()
-            if foto is not None:
-                guardar(clase, nombre, foto)
+            if foto is None:
+                continue
+            if not hay_billete(foto, (0.13, 0.0, 1.0, 1.0)):
+                print("  el billete todavía no llega a la cámara: se avanza")
+                continue
+            guardar(clase, nombre, foto)
+            k += 1
         motor("REJECT")
 
 
@@ -177,7 +185,9 @@ def leer_fotos():
             img = cv2.imread(f)
             if img is None:
                 continue
-            g = os.path.basename(f).split("_")[0]
+            if img.shape[:2] != (120, 160):  # foto de respaldo del video (80x60)
+                img = cv2.resize(img, (160, 120), interpolation=cv2.INTER_LINEAR)
+            g =os.path.basename(f).split("_")[0]
             fotos.append(img)
             etiquetas.append(c)
             grupos.append(g)
@@ -199,6 +209,12 @@ def entrenar():
     if not vacias:
         print("  (sin fotos 'vacio' se usa toda la imagen)")
 
+    if hay_referencias():
+        sint, et_s = generar_sinteticas(fotos, et, vacias)
+        print(f"  + {len(sint)} fotos sintéticas hechas con las imágenes oficiales (ia/referencias/)")
+    else:
+        sint, et_s = [], []
+        print("  (sin ia/referencias/: se entrena solo con tus fotos)")
     extra = generar_desconocidos([f for f, e in zip(fotos, et) if e != "nada"], max(60, len(fotos) // 3))
     fotos, et, gr = fotos + extra, et + ["nada"] * len(extra), gr + ["inventado"] * len(extra)
 
@@ -207,6 +223,9 @@ def entrenar():
             print(f"\r  Analizando fotos {i}/{n}", end="", flush=True)
 
     rasgos = extraer(fotos, zona, avance=avance)
+    if sint:
+        rasgos += extraer(sint, zona, copias=2, semilla=5, avance=avance)
+        et, gr = et + et_s, gr + ["sint"] * len(sint)
     print()
     tipos = TIPOS if hay_preentrenada() else ["propia"]
     if len(tipos) == 1:

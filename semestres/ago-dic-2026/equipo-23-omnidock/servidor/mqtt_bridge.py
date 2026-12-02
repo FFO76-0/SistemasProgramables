@@ -52,6 +52,7 @@ ARCHIVO_CREDENCIALES = os.path.join(CARPETA, "credenciales_firebase.json")
 # en cuanto la ESP32 principal publica billete_in.
 ESPERA_FOTO_MQTT_S = 0.15
 MAX_FOTOS_BILLETE = 3      # fotos por billete, avanzando entre una y otra
+MAX_AVANCES_BILLETE = 6    # si el billete no llega a la cámara, se avanza hasta 6 veces
 CONFIANZA_DIRECTA = 0.93   # con esto basta una sola foto
 _billete_lock = threading.Lock()
 _billete_pendiente = {"activo": False, "timer": None}
@@ -79,6 +80,8 @@ def cargar_estado_previo():
 
 # ================= INTEGRACIÓN FIREBASE =================
 try:
+    if os.environ.get("OMNIDOCK_SIN_FIREBASE") == "1":
+        raise RuntimeError("desactivado con OMNIDOCK_SIN_FIREBASE=1 (modo prueba, el saldo queda en estado_boveda.json)")
     print("[SERVIDOR] Inicializando Firebase Admin SDK...")
     # Inicializa con el archivo descargado
     cred = credentials.Certificate(ARCHIVO_CREDENCIALES)
@@ -162,14 +165,18 @@ def tomar_billete_pendiente():
 def clasificar_y_responder(client, frame):
     if frame is None:
         # sin foto no se puede validar: se devuelve el billete al usuario
-        registrar_evento("Sin foto de la cámara — billete devuelto", 0, "alerta")
+        registrar_evento("Cámara sin conexión — billete devuelto", 0, "alerta")
         client.publish(TOPIC_CMD_MOTOR, "REJECT")
         publicar_saldo(client)
         return
     fotos = []
     denominacion, confianza = clasificar_billete_ia(frame, fotos)
     # si duda, el billete avanza un poco, se toma otra foto y se combinan
-    while len(fotos) < MAX_FOTOS_BILLETE and cargar_red() is not None and (denominacion is None or confianza < CONFIANZA_DIRECTA):
+    def utiles():
+        return sum(1 for e in fotos if e[0] is not None)  # fotos en las que sí se ve el billete
+
+    while (utiles() < MAX_FOTOS_BILLETE and len(fotos) < MAX_AVANCES_BILLETE and cargar_red() is not None
+           and (denominacion is None or confianza < CONFIANZA_DIRECTA)):
         client.publish(TOPIC_CMD_MOTOR, "STEP")
         time.sleep(0.8)
         otra = capturar_frame_http()

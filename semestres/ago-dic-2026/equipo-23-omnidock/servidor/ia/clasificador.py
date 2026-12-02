@@ -180,12 +180,15 @@ def capturar_frame_rapido(ip):
     frame = _foto_completa(ip)
     if frame is not None:
         return frame
-    print("[CAMARA] /capture no contestó; se usa el video de 80x60.")
     flujo = obtener_flujo(ip)
-    _, frame = flujo.obtener_nuevo(flujo.version_actual(), espera_s=0.45)
-    if frame is None:
-        frame = flujo.obtener_reciente(max_edad_s=1.5, espera_s=0.3)
-    return frame
+    antes = flujo.version_actual()
+    version, frame = flujo.obtener_nuevo(antes, espera_s=0.8)
+    if frame is not None and version > antes:
+        print("[CAMARA] /capture no contestó; se usa el video de 80x60.")
+        return frame
+    # NUNCA se usa un cuadro viejo: sería una foto de antes de meter el billete
+    print("[CAMARA] La cámara no contesta (ni /capture ni el video). Revisa su alimentación y el Wi-Fi.")
+    return None
 
 
 def cargar_red():

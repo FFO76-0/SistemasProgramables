@@ -1,5 +1,11 @@
 # 🔒 Broker Mosquitto con contraseña
 
+> **Proyecto:** OmniDock — Alcancía Inteligente  
+> **Archivo:** `LEEME.md`  
+> **Objetivo:** Configuración del broker Mosquitto con usuario y contraseña.  
+> **Equipo:** Israel Domínguez Zendejas (23240380), Jesús Fernández Olmos (23240357), Emilio Uriel Rocha Manzano (23240356)  
+> **Materia:** Sistemas Programables — ISC TecNM León · **Semestre:** ago-dic-2026
+
 Sin contraseña, **cualquier persona conectada a tu Wi-Fi** puede publicar `OPEN` en `omnidock/actuador/puerta/cmd` y abrir la bóveda. Con estos pasos solo entran los dispositivos que tengan el usuario y la contraseña.
 
 ## 1. Crear el usuario (una sola vez)
