@@ -218,3 +218,11 @@ python -m unittest discover -v
 ```
 
 El 2 de diciembre de 2026 pasaron las 181 pruebas de lógica. Cubren simulaciones y comunicación local en computadora. Las fotografías y el video del reporte documentan el montaje y la demostración del prototipo.
+
+### Funciones fuera del alcance de la implementación final
+
+El diseño inicial contemplaba dos sensores infrarrojos. Sin embargo, estas funciones no fueron integradas
+al firmware definitivo.
+
+Por lo tanto, la detección de obstáculos para la navegación se realiza mediante el sensor ultrasónico
+HC-SR04 frontal. 
