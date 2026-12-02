@@ -12,7 +12,7 @@ import network, time
 from machine import Pin, ADC
 
 network.WLAN(network.STA_IF).active(False)   # GPIO 13, 14 y 26 son ADC2: no se leen con Wi-Fi
-PINES = (13, 14, 26, 33)
+PINES = (13, 14, 26, 34)
 
 print("Voltaje de cada barrera con el haz LIBRE (debe ser menos de 0.3 V):")
 for i, n in enumerate(PINES):

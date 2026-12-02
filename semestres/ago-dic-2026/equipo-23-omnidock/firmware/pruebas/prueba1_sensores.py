@@ -16,8 +16,8 @@ from machine import ADC, Pin
 # GPIO 13, 14 y 26 son del ADC2, que no se puede leer con el Wi-Fi prendido
 network.WLAN(network.STA_IF).active(False)
 
-# GPIO 13, 14, 26 y 33: barreras de monedas | 32: ranura de billetes | 15: puerta
-SENSORES = (("$1  D13", 13), ("$2  D14", 14), ("$5  D26", 26), ("$10 D33", 33), ("billete D32", 32))
+# GPIO 13, 14, 26 y 34: barreras de monedas | 32: ranura de billetes | 15: puerta
+SENSORES = (("$1  D13", 13), ("$2  D14", 14), ("$5  D26", 26), ("$10 D34", 34), ("billete D32", 32))
 adcs = []
 for nombre, n in SENSORES:
     a = ADC(Pin(n, Pin.IN))

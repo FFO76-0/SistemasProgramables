@@ -75,7 +75,9 @@ def _empacar_stream(src: ptr16, dst: ptr16):
 
 def _liberar(cam):
     try:
-        cam.free_buffer()
+        cam.
+        
+        free_buffer()
     except Exception:
         pass
 
