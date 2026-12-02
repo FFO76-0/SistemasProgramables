@@ -1,66 +1,188 @@
 # 🐱 MEOWGUARD — Sistema Robótico Autónomo de Detección y Control de Plagas
 
-![Estado](https://img.shields.io/badge/estado-en--desarrollo-yellow)
 ![Semestre](https://img.shields.io/badge/semestre-ago--dic--2026-blue)
 ![Materia](https://img.shields.io/badge/materia-Sistemas%20Programables-orange)
 
-> **Semestre:** ago-dic-2026  
+> **Semestre:** agosto–diciembre de 2026  
 > **Materia:** Sistemas Programables — ISC TecNM León  
 > **Integrantes:**
 
 | Nombre | Matrícula | Rol | GitHub |
-|--------|-----------|-----|--------|
-| Mónica Moreno Torres | 23241119 | 🧠 Servidor Python/IA • ☁️ Firebase/Interfaz • 📝 Documentación | @momots-bit |
-| Leonardo Gael Niño Cabrera | 23240382 | 🔧 Firmware ESP32 • 🔩 Hardware/Carcasa | @usuario_leonardo |
+|---|---|---|---|
+| Mónica Moreno Torres | 23241119 | 🌐 Interfaz web, Firebase y MQTT Dash · 🧠 Datos de visión · 📝 Documentación | [@momots-bit](https://github.com/momots-bit) |
+| Leonardo Gael Niño Cabrera | 23240382 | 🔧 Diseño mecánico, impresión 3D y montaje del carrito | Por confirmar |
+
+[Repositorio del equipo](https://github.com/momots-bit/SistemasProgramables/tree/main/semestres/ago-dic-2026/equipo-22-meowguard) · [Video de demostración](https://youtu.be/grXrqYfJ284) · [Reporte final en PDF](entrega/MEOWGUARD_Reporte_Final_Corregido.pdf)
 
 ---
 
 ## 📌 Descripción General
 
-**MEOWGUARD** ayuda a encargados de almacenes de alimentos, cocinas industriales y hogares a mantener espacios libres de plagas sin exposición continua a químicos tóxicos ni supervisión manual constante. Resuelve el problema de la detección tardía y fumigación indiscriminada mediante un robot patrullero autónomo 4WD con estética felina que identifica plagas (cucarachas y roedores) en tiempo real y aplica micro-atomización localizada únicamente cuando no hay personas presentes, registrando mapas de calor y telemetría en la nube.
+**MEOWGUARD** es un prototipo de carrito 4WD con estética felina orientado a la detección de plagas. El ESP32 permite conducirlo desde una página web, MQTT o Firebase y navegar de forma autónoma con un ultrasónico frontal. En la computadora, YOLO11n reconoce ratas, cucarachas, estanterías y personas en fotografías, video de la webcam o capturas JPEG de la ESP32-CAM.
+
+El firmware controla la tracción y registra distancia frontal, batería y estado del vehículo. La visión funciona como un proceso separado y entrega detecciones en JSON. La atomización automática y los mapas de calor corresponden al diseño inicial.
 
 ---
 
 ## 🏗️ Arquitectura del Sistema
 
-![Arquitectura del sistema](hardware/arquitectura.png)
+![Arquitectura de comunicaciones y flujo de datos de MEOWGUARD](docs/evidencias/arquitectura.png)
 
-### Tópicos MQTT (`broker.hivemq.com`)
+### Tópicos MQTT del ESP32
+
+El ESP32 aloja el broker local en `192.168.4.1:1883`. Usa MQTT 3.1.1 con QoS 0 y funciona dentro de la red local. Los tópicos coinciden con el [esquema de comunicaciones](firebase/esquema.md) y con `mqtt_config.py`.
 
 | Tópico | Dirección | Descripción |
-|--------|-----------|-------------|
-| `meowguard/sensores/ultrasonico` | ESP32 → Broker | Distancia frontal para evasión de obstáculos (HC-SR04) |
-| `meowguard/sensores/ir_izq` | ESP32 → Broker | Detección de borde/obstáculo lateral izquierdo (HW-201) |
-| `meowguard/sensores/ir_der` | ESP32 → Broker | Detección de borde/obstáculo lateral derecho (HW-201) |
-| `http://<IP_ESP32_CAM>:81/stream` | ESP32-CAM → Servidor IA | Flujo de video MJPEG en tiempo real hacia OpenCV/YOLOv8 |
-| `tecnm/leon/meowguard/alertas` | Servidor IA → Broker / ESP32 | Alerta JSON de plaga detectada, coordenadas $(X, Y)$ y orden de atomización |
-| `meowguard/actuadores/motores` | Broker → ESP32 | Comandos de tracción 4WD (adelante / detenido / giro) |
-| `meowguard/actuadores/atomizador` | Broker → ESP32 | Activación controlada del módulo fogger ultrasónico (ON / OFF) |
+|---|---|---|
+| `meowguard/705e4af9/cmd` | Cliente → ESP32 | Comandos de movimiento, modo y parada |
+| `meowguard/705e4af9/power/set` | Cliente → ESP32 | Potencia solicitada de 0 a 100 |
+| `meowguard/705e4af9/status` | ESP32 → Cliente | Estado general en JSON |
+| `meowguard/705e4af9/power` | ESP32 → Cliente | Potencia actual |
+| `meowguard/705e4af9/front` | ESP32 → Cliente | Distancia frontal en cm o `null` |
+| `meowguard/705e4af9/battery` | ESP32 → Cliente | Voltaje de batería o `null` |
+
+Los comandos incluyen `f`, `b`, `l`, `r`, `s`, `stop`, `manual` y `auto`. Consulta la [guía de MQTT Dash](MQTT_DASH.md) para configurar los controles.
+
+### Firebase y ESP32-CAM
+
+Firebase funciona por HTTPS REST. El firmware publica telemetría en `sensores.json` y consulta órdenes en `actuadores/motores.json`. Requiere Wi-Fi con internet y permisos de base de datos. Consulta la [guía de Firebase](FIREBASE.md) para la configuración.
+
+La ESP32-CAM sirve archivos JPEG en el endpoint `/capture`. La computadora consulta ese endpoint y ejecuta YOLO11n.
 
 ---
 
 ## 🛠️ Hardware
 
-| # | Componente | Tipo | Cantidad | Costo aprox. MXN |
-|---|-----------|------|----------|-----------------|
-| 1 | ESP32 DevKit V1 | Microcontrolador principal | 1 | $140 |
-| 2 | ESP32-CAM (OV2640) | Cámara Wi-Fi | 1 | $150 |
-| 3 | Sensor Ultrasónico HC-SR04 | Sensor de distancia | 1 | $35 |
-| 4 | Sensor Infrarrojo HW-201 (Izq/Der) | Sensores de proximidad | 2 | $50 |
-| 5 | Puente H L298N + 4 Motores DC (Chasis 4WD) | Actuador de tracción | 1 | $220 |
-| 6 | Módulo Relé 5V + Atomizador Fogger Ultrasónico (300 mL) | Actuador de control | 1 | $120 |
-| 7 | Giroscopio/Acelerómetro MPU-6050 (GY-521) | Componente estrella (orientación 2D) | 1 | $65 |
-| **Total** | | | | **< $800 MXN** |
+| Componente | Función |
+|---|---|
+| ESP32 con MicroPython | Navegación, control, telemetría y punto de acceso |
+| ESP32-CAM AI-Thinker con OV2640 | Capturas JPEG por Wi-Fi |
+| HC-SR04 | Medición ultrasónica frontal |
+| Puente H L298N y motorreductores del chasis 4WD | Tracción diferencial en dos canales |
+| Batería Li-ion 2S y divisor de 100 kΩ / 22 kΩ | Alimentación y medición de voltaje |
+| Base, carcasa y soportes impresos en 3D | Estructura y montaje del carrito |
 
-### Diagrama de conexiones
+### Fabricación por impresión 3D
 
-![Diagrama de conexiones](hardware/diagrama.png)
+Fabricamos toda la estructura de MEOWGUARD mediante impresión 3D, incluidos la base, la carcasa y los soportes. El equipo también diseñó e imprimió el adaptador que une las llantas con los ejes de los motorreductores.
+
+| Pieza | Material y color |
+|---|---|
+| Base estructural | PETG Rapid negro |
+| Carcasa | PETG Rapid naranja |
+| Detalles de la cara | Tonos naranjas, blancos y cafés |
+
+Consulta el [registro de evidencias](docs/evidencias/README.md) para la documentación del adaptador y del montaje.
+
+### Cableado y navegación
+
+| Función | GPIO del ESP32 de navegación |
+|---|---|
+| Motor izquierdo adelante / atrás | 13 / 33 |
+| Motor derecho adelante / atrás | 27 / 32 |
+| Ultrasónico TRIG / ECHO | 25 / 26 |
+| Batería, mediante divisor | 34 |
+
+El automático reduce potencia bajo 75 cm, detiene a 20 cm o menos y retrocede hasta confirmar 50 cm al frente o ausencia de eco según su política. La reversa normal dura como máximo 3000 ms; después espera detenido si aún no hay separación. Gira por tramos de 350 ms con pausas de 180 ms y hasta 16 intentos por ronda. La recuperación contempla una reversa corta de hasta 650 ms y, en otra etapa, un avance de hasta 600 ms con corte temporal a 10 cm. Finalmente queda detenido si se agota la recuperación.
+
+Tres muestras consecutivas sin eco se interpretan como espacio libre supuesto, con avance de precaución. Esto no prueba que el camino esté libre. No hay sensor trasero. Lecturas inválidas o desactualizadas detienen el automático. La batería usa un divisor de 100 kΩ/22 kΩ y calibración; no conectar el pack directamente al GPIO. El porcentaje es orientativo por voltaje. Verificar montaje y alimentación antes de mover el vehículo.
 
 ---
 
 ## 💻 Software y Firmware
 
-### Requisitos del servidor Python
+### Estructura del proyecto
 
-```bash
-pip install -r servidor/requirements.txt
+- `main.py`: aplicación MicroPython y página web integrada.
+- `navigation.py`, `control.py`, `battery.py`: navegación, órdenes/potencia y configuración de batería.
+- `mqtt_control.py`, `mqtt_config.py`: broker y tópicos MQTT locales.
+- `firebase_sync.py`, `firebase_config.py`, `firebase_ca.py`: comunicación HTTPS con Firebase.
+- `wifi_connection.py`: conexión Wi-Fi y reintentos.
+- `firmware_ligero/`: versión generada para cargar al ESP32, con `app.py`, cargador `main.py` e `index.html`.
+- `build_light_firmware.py`: genera el paquete ligero; `build_firmware.py` genera la versión unificada de compatibilidad.
+- `vision/`: preparación de datos, entrenamiento, detección y firmware de ESP32-CAM.
+- `test_*.py`: pruebas de lógica en computadora.
+- `prueba_bateria.py` y `prueba_rc522/`: pruebas independientes; RFID no está integrado a la navegación.
+- `FIREBASE.md`, `MQTT_DASH.md`, `MEMORIA.md`: guías detalladas.
+
+### Instalar dependencias en la computadora
+
+Desde la raíz del proyecto, en Windows y PowerShell, con Python instalado (la guía de visión usa Python 3.13):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+```
+
+Si no puedes activar el entorno, ejecuta sus programas directamente:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+`requirements.txt` incluye `vision/requirements.txt` (Ultralytics, ONNX, ONNX Runtime y Requests). Estas dependencias son para la PC; no se instalan con pip en el ESP32. Para la placa se requiere MicroPython y una herramienta de carga como Thonny. Para la ESP32-CAM se usa Arduino IDE con soporte ESP32 y la placa AI Thinker ESP32-CAM.
+
+### Ejecutar el carrito con ESP32
+
+1. Usa la carpeta `firmware_ligero/` o extrae `MEOWGUARD_firmware_ligero.zip`.
+2. Edita `WIFI_SSID`, `WIFI_PASSWORD`, `FIREBASE_URL` y, si corresponde, `FIREBASE_AUTH_TOKEN` al inicio de `firmware_ligero/main.py`. Sin credenciales de estación, los controles locales siguen disponibles y Firebase espera configuración.
+3. Con Thonny conectado al intérprete MicroPython del ESP32, copia **todos** los archivos `.py` y `index.html` del paquete a la raíz de la placa. No basta con copiar el cargador `main.py`.
+4. Reinicia con Ctrl+D. El vehículo arranca detenido en manual.
+5. Conecta el teléfono o la PC al Wi-Fi `MEOWGUARD` con la contraseña configurada en el firmware y abre la IP indicada en consola, normalmente `http://192.168.4.1/`.
+6. Usa Manual, Automático, potencia y PARADA. En manual hay que renovar las órdenes: vencen a los 650 ms. El ultrasónico es informativo en manual; no bloquea la conducción.
+
+Para regenerar el paquete desde los fuentes:
+
+```powershell
+python build_light_firmware.py
+```
+
+Este comando sobrescribe los archivos generados; configura las credenciales después de generarlos. No ejecutes `python main.py` en la PC: utiliza módulos exclusivos de MicroPython.
+
+### Ejecutar visión
+
+Los comandos siguientes usan el entorno `.venv` de la raíz. Debe existir el modelo indicado; los pesos y datasets no se instalan con pip.
+
+```powershell
+.\.venv\Scripts\python.exe vision/detectar.py --webcam 0 --model vision/runs/piloto/weights/best.pt --confidence 0.15 --interval 0 --preview
+.\.venv\Scripts\python.exe vision/detectar.py --image C:/ruta/foto.jpg --model vision/runs/piloto/weights/best.pt --preview
+.\.venv\Scripts\python.exe vision/detectar.py --camera http://192.168.1.50/capture --model vision/runs/piloto/weights/best.pt --preview
+```
+
+Para la ESP32-CAM: copia `vision/esp32_cam/wifi.example.h` como `wifi.local.h`, configura tu red, carga `esp32_cam.ino` desde Arduino IDE y consulta la URL `/capture` del monitor serie a 115200 baudios. Sustituye la IP del ejemplo. Pulsa `q` o Escape en la vista previa para salir.
+
+Para preparar y entrenar el conjunto completo:
+
+```powershell
+.\.venv\Scripts\python.exe vision/preparar.py
+.\.venv\Scripts\python.exe vision/entrenar.py --epochs 12 --device cpu
+```
+
+Estos pasos descargan datos y pueden tardar considerablemente. El modelo completo se guarda en `vision/runs/meowguard/weights/best.pt` y se exporta a ONNX; para usarlo cambia `--model`. La guía `vision/README.md` también ofrece un flujo con un entorno propio `vision/.venv` y `ejecutar.ps1`, que espera ese entorno específico.
+
+---
+
+## 📊 Entrenamiento y Resultados
+
+El piloto de YOLO11n usó 231 imágenes de entrenamiento, 60 de validación y 64 de prueba. Se entrenó durante ocho épocas a 320 px. Una imagen puede aportar a más de una clase.
+
+| Clase | Origen de las imágenes | Imágenes de entrenamiento con la clase | mAP50 del piloto |
+|---|---|---:|---:|
+| Rata | Fotogramas sintéticos de `adR6x/pest_detection_dataset` | 64 | 16.2% |
+| Cucaracha | Fotogramas sintéticos de `adR6x/pest_detection_dataset` | 74 | 34.5% |
+| Estantería | Open Images, etiquetas Shelf y Bookcase | 64 | 21.2% |
+| Humano | Open Images, etiqueta Person | 64 | 24.4% |
+
+En el conjunto de prueba del piloto se obtuvo **24.1% de mAP50** y **10.7% de mAP50–95**. Las cifras corresponden al conjunto del piloto. Consulta los orígenes y el entrenamiento en la [guía de visión](vision/README.md). Los registros locales son `vision/data/piloto64/resumen.json` y `vision/runs/piloto/metricas_test.json`.
+
+### Pruebas de software
+
+```powershell
+python -m unittest discover -v
+```
+
+El 2 de diciembre de 2026 pasaron las 181 pruebas de lógica. Cubren simulaciones y comunicación local en computadora. Las fotografías y el video del reporte documentan el montaje y la demostración del prototipo.
