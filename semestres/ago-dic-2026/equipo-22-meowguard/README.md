@@ -12,7 +12,7 @@
 | Mónica Moreno Torres | 23241119 | 🌐 Interfaz web, Firebase y MQTT Dash · 🧠 Datos de visión · 📝 Documentación | [@momots-bit](https://github.com/momots-bit) |
 | Leonardo Gael Niño Cabrera | 23240382 | 🔧 Diseño mecánico, impresión 3D y montaje del carrito | [@gaelamigo745](https://github.com/gaelamigo745)|
 
-[Repositorio del equipo](https://github.com/momots-bit/SistemasProgramables/tree/main/semestres/ago-dic-2026/equipo-22-meowguard) · [Video de demostración](https://youtu.be/grXrqYfJ284) · [Reporte final en PDF](entrega/MEOWGUARD_Reporte_Final_Corregido.pdf)
+[Repositorio del equipo](https://github.com/momots-bit/SistemasProgramables/tree/main/semestres/ago-dic-2026/equipo-22-meowguard) · [Video de demostración](https://youtu.be/grXrqYfJ284) · [Reporte final en PDF](sdocs/MEOWGUARD_Reporte_Final_Corregido2.pdf)
 
 ---
 
@@ -30,7 +30,7 @@ El firmware controla la tracción y registra distancia frontal, batería y estad
 
 ### Tópicos MQTT del ESP32
 
-El ESP32 aloja el broker local en `192.168.4.1:1883`. Usa MQTT 3.1.1 con QoS 0 y funciona dentro de la red local. Los tópicos coinciden con el [esquema de comunicaciones](firebase/esquema.md) y con `mqtt_config.py`.
+El ESP32 aloja el broker local en `192.168.4.1:1883`. Usa MQTT 3.1.1 con QoS 0 y funciona dentro de la red local. Los tópicos coinciden con el [esquema de comunicaciones](firebase/FIREBASE.md) y con `mqtt_config.py`.
 
 | Tópico | Dirección | Descripción |
 |---|---|---|
