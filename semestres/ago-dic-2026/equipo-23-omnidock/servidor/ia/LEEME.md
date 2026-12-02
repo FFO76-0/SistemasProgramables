@@ -18,14 +18,15 @@ Técnicas: transferencia de aprendizaje, descriptor propio que no depende del br
 3. **Enfoque:** si en `/ver` se ve muy borroso, gira con cuidado el lente, si tu módulo lo permite.
 4. **Posición:** mete un billete y mira `/ver`. Si no llega a la cámara, sube `TIEMPO_ARRASTRE_FOTO` de 0.05 en 0.05 (en `config.py`). `TIEMPO_PASO_FOTO` es lo que avanza entre fotos: debe moverse 1 a 2 cm. Con los 3 avances el extremo de afuera **no debe soltarse de la llanta**.
 
-Después de entrenar **no muevas** cámara, LED ni enfoque. Si cambian, repite las fotos.
+Después de entrenar **no muevas** cámara, LED ni enfoque. Si cambian, repite las fotos (con letras nuevas, p. ej. M, N, O) y vuelve a entrenar: así pasó al reacomodar la caja, y la prueba en vivo dejó de reconocer los billetes hasta repetirlas.
 
 ## 2. Tomar fotos
 Con Mosquitto y las dos placas prendidas y **`mqtt_bridge.py` apagado**, desde `servidor/`:
 
 ```powershell
-$env:OMNIDOCK_IP_CAM = "192.168.1.XX"
+$env:OMNIDOCK_IP_CAM = "192.168.137.XX"
 ```
+Para saber la IP de la cámara: `powershell -ExecutionPolicy Bypass -File .\iniciar.ps1 -SoloBuscar`.
 
 Primero vacío, para que aprenda qué es llanta y plataforma:
 
@@ -52,7 +53,7 @@ python ia/calibrar.py entrenar
 ```
 Revisa antes las fotos: si en alguna no se ve el billete (solo la plataforma o las monedas), muévela a `fotos_calibracion/nada/` con el nombre `sinbillete_….png`.
 
-Tarda unos 10 a 15 minutos. Compara tres redes (solo tus fotos, solo la preentrenada y las dos juntas) con **billetes que no vieron** y guarda la mejor. Lo importante es **0 EQUIVOCADOS**; un rechazo solo pide volver a meterlo.
+Tarda unos 20 a 30 minutos. Compara cinco redes (solo tus fotos, solo la preentrenada, las dos juntas, la preentrenada con más peso al color y el conjunto de las cuatro votando) con **billetes que no vieron** y guarda la mejor. Lo importante es **0 EQUIVOCADOS**; un rechazo solo pide volver a meterlo.
 
 ## 4. Probar
 ```powershell

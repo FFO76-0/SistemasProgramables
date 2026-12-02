@@ -74,9 +74,11 @@ equipo-23-omnidock/
 │   ├── config.example.py  ← Plantilla de credenciales Wi-Fi/MQTT (copiar a config.py)
 │   ├── hal/               ← Abstracción de hardware (dispositivos.py)
 │   ├── cam/               ← Programa de la ESP32-S3 CAM (cam_s3.py, se sube como main.py)
-│   ├── pruebas/           ← Pruebas por componente para Thonny (prueba1 a prueba8)
+│   ├── pruebas/           ← Pruebas por componente para Thonny (prueba1 a prueba9)
 │   └── audios/            ← generar_audios.py y los MP3 de la microSD
 ├── servidor/
+│   ├── iniciar.ps1        ← Enciende la zona móvil, busca la cámara y arranca todo
+│   ├── zona_movil.ps1     ← Enciende la zona móvil de Windows
 │   ├── mqtt_bridge.py     ← Puente Mosquitto-Firebase, IA de billetes y saldo
 │   ├── requirements.txt   ← Dependencias pip
 │   ├── ia/                ← Red de billetes (red_billetes.py, clasificador.py, calibrar.py, modelo/)
@@ -97,6 +99,7 @@ equipo-23-omnidock/
 ├── docs/
 │   ├── HAL.md             ← Mapeo de pines hardware
 │   └── reporte_final.md   ← Reporte final (se exporta a reporte_final.pdf)
+├── ARRANQUE.md            ← Cómo encender todo, paso a paso
 └── README.md              ← Este documento
 ```
 
@@ -196,17 +199,18 @@ mosquitto -c omnidock.conf -v
 ```
 
 **2. Cargar el firmware en la ESP32 y ESP32-CAM S3:**
-Crear el archivo `firmware/config.py` (basado en `config.example.py`) con la red WiFi local y la IP del Broker Mosquitto. Cargar `main.py`, `config.py` y la carpeta `hal/` con `dispositivos.py` en la ESP32 principal; y `cam_s3.py` (como main.py) junto a `config.py` en la ESP32-CAM S3. Para revisar cada componente por separado están `firmware/pruebas/prueba1_sensores.py` a `prueba8_huella.py` (se corren en Thonny).
+Crear el archivo `firmware/config.py` copiando `config.example.py` (está ignorado por Git: ahí van los nombres y contraseñas de las redes). La primera red es la **zona móvil de Windows** de la laptop (2.4 GHz), con broker `192.168.137.1`; así funciona igual en casa y en la escuela. Cargar `main.py`, `config.py` y la carpeta `hal/` con `dispositivos.py` en la ESP32 principal; y `cam_s3.py` (como main.py) junto a `config.py` en la ESP32-CAM S3. Para revisar cada componente por separado están `firmware/pruebas/prueba1_sensores.py` a `prueba9_barreras_monedas.py` (se corren en Thonny).
 
-**3. Ejecutar el servidor puente (IA + Firebase):** pon `credenciales_firebase.json` (cuenta de servicio de Firebase) dentro de `servidor/` y, en otra terminal:
-```bash
+**3. Ejecutar el servidor puente (IA + Firebase):** pon `credenciales_firebase.json` (cuenta de servicio de Firebase) dentro de `servidor/` y, en PowerShell:
+```powershell
 cd servidor
-python mqtt_bridge.py
+powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
 ```
+`iniciar.ps1` enciende la zona móvil, encuentra la IP de la cámara, abre el dashboard y arranca `mqtt_bridge.py` (`-SinFirebase` para probar sin internet). Guía completa de encendido: [`ARRANQUE.md`](ARRANQUE.md).
 La IA usa el modelo `servidor/ia/modelo_billetes.npz`, que se entrena con fotos de la propia cámara (`python ia/calibrar.py capturar …`, `entrenar` y `probar`; pasos en [`servidor/ia/LEEME.md`](servidor/ia/LEEME.md)).
 
 **4. Abrir la interfaz web:**
-Abrir el archivo `interfaz/index.html` en el navegador e ingresar la dirección `ws://[TU_IP]:8884` para conectar el dashboard mediante WebSockets.
+Abrir el archivo `interfaz/index.html` en el navegador de la laptop (lo abre `iniciar.ps1`); se conecta solo a `ws://127.0.0.1:8884` por WebSockets.
 
 ---
 
@@ -215,10 +219,10 @@ Abrir el archivo `interfaz/index.html` en el navegador e ingresar la dirección 
 - **Modelo:** transferencia de aprendizaje. La red **BankNote-Net** (ONNX, ya entrenada con billetes de varios países, incluidos pesos mexicanos) saca las características de la foto con `cv2.dnn`, y una red neuronal pequeña en **NumPy**, entrenada con fotos de la propia cámara, decide la denominación. Código en `servidor/ia/` (`red_billetes.py`, `clasificador.py`, `calibrar.py`).
 - **Qué detecta:** billetes mexicanos de **$20, $50, $100, $200 y $500**, más una clase "nada" (ranura vacía, papel u objetos) para rechazar lo desconocido.
 - **Cómo toma decisiones:**
-  - Toma **hasta 3 fotos** mientras el billete avanza (`STEP`), con los LED blancos prendidos.
+  - Junta **hasta 3 fotos útiles** mientras el billete avanza (`STEP`, hasta 6 avances), con los LED blancos prendidos; descarta las fotos donde el billete todavía no llega.
   - **Billete válido:** si la probabilidad es ≥ 0.65 y le gana por ≥ 0.15 a la segunda opción (con ≥ 0.93 basta una foto; si no, toma hasta 3), publica `PULL`, suma al saldo, anuncia la denominación por voz y guarda el evento en Firebase.
   - **Billete rechazado:** si no alcanza la confianza o parece algo desconocido, publica `REJECT`, el motor lo devuelve y suena el aviso.
-- **Entrenamiento:** `python ia/calibrar.py capturar …`, `entrenar` y `probar` (pasos en `servidor/ia/LEEME.md`).
+- **Entrenamiento:** `python ia/calibrar.py capturar …`, `entrenar` y `probar` (pasos en `servidor/ia/LEEME.md`). Con 580 fotos reales de 60 billetes más 300 sintéticas, la variante elegida reconoce **196 de 202** billetes que nunca vio y **no se equivoca en ninguno**.
 
 ---
 
@@ -295,7 +299,7 @@ La base de datos se estructuró exactamente en tres colecciones principales dent
 
 ## ⚠️ Retos técnicos encontrados
 
-1. **Caída de voltaje en alimentación:** los picos del motor y del servo reiniciaban la ESP32. Todo se alimenta de un **cargador de 5 V / 3 A** conectado a una clema con un capacitor de 1000 µF, con 100 µF junto al DFPlayer y al servo; el riel de 3.3 V sale del pin 3V3 de la ESP32 y todos los GND van unidos.
+1. **Caída de voltaje en alimentación:** los picos del motor y del servo reiniciaban la ESP32, y la ESP32-S3 CAM no llegaba a conectarse al Wi-Fi si compartía fuente. Quedaron **dos fuentes**: un **cargador de 5 V / 3 A** para el circuito y la ESP32 (por VIN), y la **MB102** con un eliminador de 9 V solo para la cámara (sin tarjeta SD). El riel de 3.3 V sale del pin 3V3 de la ESP32, hay 100 µF junto a cada placa y actuador, y todos los GND van unidos.
 2. **Pines UART en placa de 30 pines:** El diseño teórico utilizaba los GPIO 16 y 17 para el lector biométrico AS608, pero la tarjeta de desarrollo física de 30 pines no los exponía. Se solucionó reasignando el bus UART2 por software a los pines 5 y 4.
 3. **Monedas rodando muy rápido:** una moneda corta cada haz solo 0.8–4 ms, y midiendo en milisegundos se perdían. Las barreras se leen por interrupción y se miden en microsegundos (`time.ticks_us()`), aceptando pulsos desde 0.5 ms; la moneda vale según la última barrera que cruzó antes de caer.
 4. **Bloqueo Wi-Fi interno (`OSError`):** El ESP32 se bloqueaba frecuentemente al hacer reinicios suaves en Thonny o reconexiones. Se mitigó implementando una rutina en `main.py` que apaga y enciende la interfaz WLAN (`wlan.active(False)`) para limpiar el estado interno antes de conectar al broker.

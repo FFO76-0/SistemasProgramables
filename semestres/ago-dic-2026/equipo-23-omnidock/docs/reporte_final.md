@@ -189,7 +189,7 @@ Un LED infrarrojo ilumina a un **fototransistor** colocado enfrente. Con luz, el
 - **Clasificador:** red neuronal pequeña en NumPy con 6 clases (`20`, `50`, `100`, `200`, `500`, `nada`), entrenada con aumento de datos (luz, ruido, desenfoque, giro y posición, imitando la cámara RGB565) y ejemplos "desconocidos" generados.
 - **Datos:** fotos de 3 billetes distintos por denominación, metidos de las 4 formas posibles, más ranura vacía y papeles (`python ia/calibrar.py capturar …`), y 300 fotos sintéticas hechas con las imágenes oficiales de Banxico imitando el ángulo, el color y la luz de la cámara (`ia/sinteticas.py`).
 - **Evaluación:** `calibrar.py entrenar` compara cinco variantes (solo descriptor propio, solo BankNote-Net, ambas, BankNote-Net con más peso al color y el conjunto de las cuatro votando) con **billetes que no vio en el entrenamiento** y guarda la mejor en `servidor/ia/modelo_billetes.npz`. El criterio principal es **0 billetes equivocados**: un rechazo solo pide volver a meterlo.
-- **Decisión:** acepta solo si la probabilidad es ≥ 0.65, le gana por ≥ 0.15 a la segunda opción y la foto se parece a las del entrenamiento (lejanía ≤ 1.4). Con ≥ 0.93 basta una foto; si no, avanza el billete y toma hasta 3.
+- **Decisión:** acepta solo si la probabilidad es ≥ 0.65, le gana por ≥ 0.15 a la segunda opción y la foto se parece a las del entrenamiento (lejanía ≤ 1.4). Con ≥ 0.93 basta una foto; si no, avanza el billete (hasta 6 veces) hasta juntar 3 fotos útiles, descartando las que todavía no muestran el billete.
 
 ```python
 # servidor/ia/red_billetes.py — combina las fotos del mismo billete y decide
@@ -304,7 +304,10 @@ Impresa en 3D en PLA negro: 4 módulos apilables (zócalo con las protoboards, b
 
 | Problema | Causa | Solución |
 |---|---|---|
-| La ESP32 se reiniciaba al mover el motor o el servo | Caídas de voltaje | Cargador de 5 V / 3 A con clema y 1000 µF; 100 µF en DFPlayer y servo; GND común |
+| La ESP32 se reiniciaba al mover el motor o el servo (los LED blancos parpadeaban cada 2–3 s) | Caídas de voltaje: un cubo de 2 A daba 4.65 V y llegaban 4.10 V al VIN | Cargador de 5 V / 3 A para el circuito y la ESP32 (VIN con cable corto), 2 × 100 µF en cada placa y actuador, GND común |
+| La ESP32-S3 CAM prendía su LED pero no aparecía en la red | Al encender el Wi-Fi y la cámara a la vez el voltaje caía y se reiniciaba; la tarjeta SD sumaba consumo | Fuente propia (MB102 con eliminador de 9 V), 3 × 100 µF pegados a la placa y sin tarjeta SD |
+| La IP del broker cambiaba en cada red (casa, escuela) | La laptop recibe otra IP en cada Wi-Fi | Zona móvil de Windows: la laptop siempre es 192.168.137.1; `iniciar.ps1` la enciende y encuentra la cámara sola |
+| Fotos de la cámara lentas o incompletas | La laptop sacaba internet de una red de 5 GHz mientras daba la zona móvil en 2.4 GHz y la antena alternaba | Internet de la laptop en 2.4 GHz (o por cable), o sin internet con respaldo local |
 | Monedas rodando no se contaban | Cortan el haz solo 0.8–4 ms; se medía en milisegundos | Interrupciones medidas en microsegundos, pulsos desde 0.5 ms |
 | La ranura no detectaba el billete (subía 0.15 V) | Pull-up de 100 kΩ: el receptor seguía saturado con el papel | Pull-up de 10 kΩ: 0.7 V vacío, 2.6 V con billete |
 | Los LED blancos deslumbraban al sensor de la ranura | Estaban siempre prendidos | Pasaron al GPIO 23 y solo se prenden con billete |
@@ -334,7 +337,7 @@ Impresa en 3D en PLA negro: 4 módulos apilables (zócalo con las protoboards, b
 | Prueba | Resultado |
 |---|---|
 | Barreras de monedas (D13, D14, D26, D33) | Haz libre 0.01–0.09 V; con moneda ~2.8 V |
-| Ranura de billetes (D32) | Sin billete 1.2–1.3 V; con billete 2.4–2.5 V (diferencia 1.1 V); los LED blancos solo la cambian ~30 mV |
+| Ranura de billetes (D32) | Sin billete 1.2–1.45 V según la luz del lugar; con billete 2.40 V (diferencia 0.95–1.1 V); los LED blancos solo la cambian ~40 mV |
 | Lector de huella | Reconoce la huella registrada (3 tomas por usuario) aunque el dedo se apoye en otra posición; otro dedo se niega |
 | DFPlayer | 13 audios al volumen máximo |
 | Servo | Abre y cierra sin calentarse |
@@ -372,6 +375,18 @@ Impresa en 3D en PLA negro: 4 módulos apilables (zócalo con las protoboards, b
 | Conjunto de las 4 redes votando (`conjunto`) | 143 / 147 | 3 | 1 |
 
 Se eligió **`color`**: reconoce el **98 %** de los billetes que nunca vio (antes 78 %). Su único error fue un billete de $50 del que solo había 3 fotos, leído como $100 con confianza baja (0.66); en la alcancía una confianza así hace que el billete avance y se tome otra foto antes de decidir. El conjunto de redes no mejoró el resultado porque todas fallaron en ese mismo billete: el límite está en la cantidad de fotos de cada billete, no en el número de redes. Las pruebas de rechazo dieron **0 de 20** papeles y **0 de 31** fotos sin billete aceptados.
+
+**Cámara reubicada: fotos nuevas y entrenamiento definitivo.** Al abrir la caja la cámara cambió de ángulo y la prueba en vivo volvió a fallar (solo reconocía bien el de $100). Se fijó la cámara, se quitaron del entrenamiento las fotos de objetos que no son billetes y se tomó una ronda nueva con 3 billetes más de cada valor en las 4 posiciones (170 fotos, de las que se descartó 1 borrosa). Con 580 fotos reales de 60 billetes físicos más 300 sintéticas (202 decisiones de examen):
+
+| Variante de red | Billetes bien | Rechazados | Equivocados |
+|---|---|---|---|
+| Solo descriptor propio (`propia`) | 189 / 202 | 8 | 5 |
+| Solo BankNote-Net (`preentrenada`) | 191 / 202 | 6 | 5 |
+| Ambas (`ambas`) | 196 / 202 | 4 | 2 |
+| **BankNote-Net + color (`color`)** | **196 / 202** | **6** | **0** |
+| Conjunto de las 4 redes votando (`conjunto`) | 195 / 202 | 6 | 1 |
+
+Se eligió otra vez **`color`**: reconoce el **97 %** de los billetes que nunca vio y **no se equivocó en ninguno**; cuando duda, devuelve el billete. El modelo depende del ángulo de la cámara: si se mueve, hay que repetir las fotos y entrenar.
 
 ---
 

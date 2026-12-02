@@ -165,7 +165,7 @@ def tomar_billete_pendiente():
 def clasificar_y_responder(client, frame):
     if frame is None:
         # sin foto no se puede validar: se devuelve el billete al usuario
-        registrar_evento("Sin foto de la cámara — billete devuelto", 0, "alerta")
+        registrar_evento("Cámara sin conexión — billete devuelto", 0, "alerta")
         client.publish(TOPIC_CMD_MOTOR, "REJECT")
         publicar_saldo(client)
         return

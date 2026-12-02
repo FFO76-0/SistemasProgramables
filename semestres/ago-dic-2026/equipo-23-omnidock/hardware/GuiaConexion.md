@@ -54,9 +54,18 @@ La ESP32-S3 CAM no lleva cables de señal; solo necesita alimentación (5 V y GN
 
 ---
 
-## Etapa 1 · Fuente y rieles
+## Etapa 1 · Fuentes y rieles
 
-Lleva el cargador de 5 V / 3 A a una clema (bornera). Pon el capacitor de **1000 µF** en la clema: pata larga a +, franja blanca a GND. De la clema salen dos cables gruesos al riel de 5 V / GND.
+La alcancía usa **dos fuentes**. Sus **GND se unen**; sus **+5 V nunca**.
+
+| Fuente | Alimenta |
+|---|---|
+| **Cargador de 5 V / 3 A** (USB-A pelado: rojo a +, negro a GND; verde y blanco aislados) | Riel de 5 V: L298N y motor, servo, LED blancos, DFPlayer y la **ESP32 principal por VIN**. El riel de 3.3 V sale del pin 3V3 de la ESP32. |
+| **Eliminador de 9 V con la MB102** (jumper en 5 V) | **Solo la ESP32-S3 CAM** (etapa 11). |
+
+La cámara consume mucho al encender el Wi-Fi y la cámara a la vez; si comparte fuente con el motor o el servo, el voltaje cae y se reinicia sin llegar a conectarse.
+
+Lleva el cargador a una clema (bornera) y de ahí dos cables gruesos al riel de 5 V / GND.
 
 | Qué medir | Cómo | Correcto |
 |---|---|---|
@@ -67,13 +76,15 @@ Lleva el cargador de 5 V / 3 A a una clema (bornera). Pon el capacitor de **1000
 ## Etapa 2 · ESP32 principal y riel de 3.3 V
 
 - Pon la ESP32 en la protoboard y une su **GND** al GND del riel.
-- Su pin **3V3** va al riel de 3.3 V. Este riel alimenta los sensores IR y la huella.
-- **Mientras pruebas con USB**, deja **desconectado** el cable del pin **VIN/5V** de la ESP32. Conéctalo solo en el armado final, cuando ya no uses USB. Así no mezclas el USB de la laptop con el cargador.
-- En el riel de 3.3 V pon un capacitor de **100 µF**.
+- Su pin **VIN** va al riel de 5 V con un cable **corto y grueso**, y pon **2 capacitores de 100 µF** entre VIN y GND, pegados a la placa.
+- Su pin **3V3** va al riel de 3.3 V. Su regulador alimenta los 5 LED IR, los receptores y la huella (≈ 250 mA en total). Ninguna otra fuente va a ese riel.
+- **Mientras pruebas con USB**, deja **desconectado** el cable del pin **VIN**. Así no mezclas el USB de la laptop con el cargador.
+- En el riel de 3.3 V pon un capacitor de **100 µF**, junto al lector de huella.
 
 | Qué medir | Correcto |
 |---|---|
 | 3V3 a GND, en la punta lejana del riel | **3.25 – 3.35 V** |
+| VIN a GND con el motor girando | **mayor de 4.8 V** (si baja, la ESP32 se reinicia y los LED blancos parpadean) |
 | GND de la ESP32 a GND del riel de 5 V | continuidad (pita) |
 
 ## Etapa 3 · Las 4 barreras de monedas (una por una)
@@ -109,11 +120,11 @@ El papel deja pasar parte del infrarrojo. Con el pull-up de 100 kΩ el receptor 
 
 | Qué medir (D32 a GND) | Correcto (medido en la alcancía) |
 |---|---|
-| Sin billete | **0.7 – 0.9 V** |
-| Billete metido hasta topar con la llanta | **≈ 2.6 V** |
+| Sin billete | **≈ 1.4 V** (1.2 – 1.5 V según la luz del lugar) |
+| Billete metido hasta topar con la llanta | **≈ 2.4 V** |
 | Sin billete y con los LED blancos prendidos | casi igual que sin billete (cambia ~10 mV) |
 
-El programa mide el reposo al arrancar y pone el umbral **0.90 V** arriba (`MARGEN_IR_BILLETE_V` en `config.py`), unos 1.6 V. Para revisarlo usa `firmware/pruebas/prueba4_billete.py`. **No arranques la placa con un billete en la ranura**: tomaría ese voltaje como reposo.
+El programa mide el reposo al arrancar y pone el umbral **0.50 V** arriba (`MARGEN_IR_BILLETE_V` en `config.py`), unos 1.9 V: a la mitad entre vacío y con billete. Para revisarlo usa `firmware/pruebas/prueba4_billete.py`. **No arranques la placa con un billete en la ranura**: tomaría ese voltaje como reposo.
 
 ## Etapa 5 · LED blancos de la cámara (GPIO 23)
 
@@ -123,6 +134,10 @@ Los 3 LED se prenden solo cuando hay un billete, para la foto. En esta alcancía
 - Prenden con el pin en **0** y se apagan con **1**. Por eso `config.py` tiene `LUZ_ENCENDIDA_EN_BAJO = True`.
 - Su cable negativo va **aparte**: no lo unas al GND de los LED IR de las monedas.
 - Con 220 Ω cada LED toma unos 8 mA (≈ 25 mA en total, dentro de lo que aguanta el pin). No uses resistencias más chicas.
+
+**Si ya uniste los 3 positivos en un cable y los 3 negativos en otro:** usa **una sola resistencia de 100 Ω** entre el riel de 5 V y el cable de los positivos, y el cable de los negativos al GPIO 23. Pasan ≈ 18 mA en total (≈ 6 mA por LED). Si solo tienes de 220 Ω, pon dos en paralelo (110 Ω). En esa resistencia, con los LED prendidos, deben medirse 1.6 – 1.9 V.
+
+Difumina los LED con papel y no los apuntes directo a la cámara: el reflejo quema el centro de la foto.
 
 Si prefieres más luz, se puede usar un transistor NPN (GPIO 23 → 1 kΩ → base, emisor a GND, patas cortas al colector, 100 Ω por LED). En ese caso los LED prenden con 1: cambia `LUZ_ENCENDIDA_EN_BAJO` a `False`.
 
@@ -137,6 +152,7 @@ Si prefieres más luz, se puede usar un transistor NPN (GPIO 23 → 1 kΩ → ba
 - **Quita el jumper de "12V/5V-EN"** (el regulador). Si lo dejas, con 5 V de entrada la lógica queda en ~3 V.
 - Terminal **+12V** (alimentación del motor) → 5 V del riel. Terminal **GND** → GND común. Terminal **+5V** → 5 V del riel (alimenta la lógica).
 - **Quita el jumper de ENA**. ENA → GPIO 21, IN1 → 18, IN2 → 19. Motor en OUT1 / OUT2.
+- Pon **2 capacitores de 100 µF** entre +12V y GND, pegados al L298N: absorben el arranque del motor.
 - Al motor no le pongas electrolítico. Si mete ruido, suelda un cerámico de 100 nF entre sus dos terminales.
 
 | Qué medir | Correcto |
@@ -149,7 +165,7 @@ Si prefieres más luz, se puede usar un transistor NPN (GPIO 23 → 1 kΩ → ba
 
 **El servo se alimenta del riel de 5 V del cargador, nunca del USB ni del pin 5V de la ESP32.** Ahí se calentaron los cables y Windows mostró el aviso de sobrecarga del USB.
 - Café = GND, rojo (al centro) = 5 V, naranja = GPIO 2.
-- Pon **100 µF** junto al conector del servo, entre 5 V y GND.
+- Pon **2 capacitores de 100 µF** junto al conector del servo, entre 5 V y GND.
 - El código ya corta el pulso a los 450 ms (`duty(0)`), así que el servo no se queda forzando.
 
 | Qué medir | Correcto |
@@ -209,13 +225,29 @@ Si suena un zumbido, pon un segundo 100 µF en VCC-GND.
 
 ## Etapa 11 · ESP32-S3 CAM
 
-- Pin 5V → riel de 5 V, GND → GND.
-- Para el entrenamiento también puede ir por su propio USB.
+- Se alimenta **sola**, de la **MB102** (eliminador de 9 V, jumper en 5 V): salida de 5 V al pin **5V** de la cámara y GND a su **GND**. Un cable de ese GND al GND común.
+- **3 capacitores de 100 µF** entre 5V y GND, pegados a la placa.
+- **Sin tarjeta SD**: el código no la usa y su consumo provocaba reinicios al arrancar.
+- Para tomar fotos o entrenar puede ir por el USB de la laptop.
+- Si su LED prende pero no aparece en la red, le falta voltaje: se reinicia al encender la cámara. Mide 5V a GND mientras arranca.
 
 | Qué medir | Correcto |
 |---|---|
-| 5V a GND en la placa | 4.9 – 5.2 V |
+| 5V a GND en la placa, mientras arranca | 4.8 – 5.2 V |
 | 3V3 a GND en la placa | 3.25 – 3.35 V |
+
+## Capacitores de 100 µF (11 en total)
+
+| Dónde | Cuántos |
+|---|---|
+| ESP32-S3 CAM (5V–GND) | 3 |
+| ESP32 principal (VIN–GND) | 2 |
+| Servo | 2 |
+| L298N (+12V–GND) | 2 |
+| Riel de 3.3 V, junto a la huella | 1 |
+| DFPlayer (VCC–GND) | 1 |
+
+Franja del capacitor a GND, siempre.
 
 ## Revisión final (todo conectado)
 
