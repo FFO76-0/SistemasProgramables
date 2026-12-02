@@ -72,7 +72,7 @@ Fabricamos toda la estructura de MEOWGUARD mediante impresión 3D, incluidos la 
 | Carcasa | PETG Rapid naranja |
 | Detalles de la cara | Tonos naranjas, blancos y cafés |
 
-Consulta el [registro de evidencias](docs/evidencias/README.md) para la documentación del adaptador y del montaje.
+Consulta el [registro de evidencias](hardware/impresion_3d/README.md) para la documentación del adaptador y del montaje.
 
 ### Cableado y navegación
 
