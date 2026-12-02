@@ -19,7 +19,7 @@ from firebase_sync import FirebaseBridge
 from wifi_connection import get_station_connection, start_access_point
 
 SSID = 'MEOWGUARD'
-PASSWORD = 'meowguard32'
+PASSWORD = 'CAMBIA_ESTA_CONTRASENA_8_CHARS'
 SENSOR_STALE_MS = 350
 # Four inputs of the same H-bridge, in the existing control order.
 MOTOR_GPIO_1 = 13
