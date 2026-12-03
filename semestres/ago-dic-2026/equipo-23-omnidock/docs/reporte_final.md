@@ -132,7 +132,7 @@ Un LED infrarrojo ilumina a un **fototransistor** colocado enfrente. Con luz, el
 | 1 | Barrera 0 (antes de la ventana de $1) | Sensor | GPIO 13 | 3.3 V, LED 100 Ω, receptor 100 kΩ | `omnidock/sensor/moneda` | — | `{"valor": 1\|2\|5\|10}` |
 | 2 | Barrera 1 (entre $1 y $2) | Sensor | GPIO 14 | igual | `omnidock/sensor/moneda` | — | igual |
 | 3 | Barrera 2 (entre $2 y $5) | Sensor | GPIO 26 | igual | `omnidock/sensor/moneda` | — | igual |
-| 4 | Barrera 3 (entre $5 y $10) | Sensor | GPIO 33 | igual | `omnidock/sensor/moneda` | — | igual |
+| 4 | Barrera 3 (entre $5 y $10) | Sensor | GPIO 34 | igual | `omnidock/sensor/moneda` | — | igual |
 | 5 | Barrera de la ranura de billetes | Sensor | GPIO 32 (ADC) | LED 100 Ω, receptor 10 kΩ, 100 nF | `omnidock/sensor/billete_in` | — | `{"detectado": 1}` |
 | 6 | Lector de huella AS608 | Sensor | GPIO 4 / 5 (UART2) | 3.3 V | `omnidock/sensor/huella` | `omnidock/actuador/huella/cmd` | `{"id": n, "acceso": true}` |
 | 7 | Reed switch MC-38 | Sensor | GPIO 15 | pull-up interno | `omnidock/sensor/puerta` | — | `{"abierta": bool}` |
@@ -336,7 +336,7 @@ Impresa en 3D en PLA negro: 4 módulos apilables (zócalo con las protoboards, b
 
 | Prueba | Resultado |
 |---|---|
-| Barreras de monedas (D13, D14, D26, D33) | Haz libre 0.01–0.09 V; con moneda ~2.8 V |
+| Barreras de monedas (D13, D14, D26, D34) | Haz libre 0.01–0.09 V; con moneda ~2.8 V |
 | Ranura de billetes (D32) | Sin billete 1.2–1.45 V según la luz del lugar; con billete 2.40 V (diferencia 0.95–1.1 V); los LED blancos solo la cambian ~40 mV |
 | Lector de huella | Reconoce la huella registrada (3 tomas por usuario) aunque el dedo se apoye en otra posición; otro dedo se niega |
 | DFPlayer | 13 audios al volumen máximo |

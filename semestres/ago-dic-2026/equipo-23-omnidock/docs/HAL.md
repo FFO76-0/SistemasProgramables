@@ -16,7 +16,7 @@ Esta tabla documenta la asignación definitiva de pines del microcontrolador (ES
 | 1 | Barrera IR 0 Monedas — antes de la ventana de $1 | Sensor (LED IR + fototransistor 5 mm) | GPIO 13 | Entrada 3.3V (`0` libre, `1` cortado) | `omnidock/sensor/moneda` | — | JSON `{"valor": 1\|2\|5\|10}` |
 | 2 | Barrera IR 1 Monedas — entre $1 y $2 | Sensor (LED IR + fototransistor 5 mm) | GPIO 14 | Entrada 3.3V (`0` libre, `1` cortado) | `omnidock/sensor/moneda` | — | JSON `{"valor": 2\|5\|10}` |
 | 3 | Barrera IR 2 Monedas — entre $2 y $5 | Sensor (LED IR + fototransistor 5 mm) | GPIO 26 | Entrada 3.3V (`0` libre, `1` cortado) | `omnidock/sensor/moneda` | — | JSON `{"valor": 5\|10}` |
-| 4 | Barrera IR 3 Monedas — entre $5 y $10 | Sensor (LED IR + fototransistor 5 mm) | GPIO 33 | Entrada 3.3V (`0` libre, `1` cortado) | `omnidock/sensor/moneda` | — | JSON `{"valor": 10}`|
+| 4 | Barrera IR 3 Monedas — entre $5 y $10 | Sensor (LED IR + fototransistor 5 mm) | GPIO 34 | Entrada 3.3V (`0` libre, `1` cortado) | `omnidock/sensor/moneda` | — | JSON `{"valor": 10}`|
 | 5 | Barrera IR Ranura Billete | Sensor (LED IR + fototransistor 5 mm) | GPIO 32 | ADC1 3.3V (umbral automático ≈ 1.6 V) | `omnidock/sensor/billete_in` | — | JSON `{"detectado": 1}` |
 | 6 | Lector Huella AS608 | Sensor | GPIO 5 / 4 | UART2 3.3V | `omnidock/sensor/huella` | `omnidock/actuador/huella/cmd` | JSON `{"id": int}` |
 | 7 | Reed Switch (MC-38) | Sensor | GPIO 15 | Entrada 3.3V | `omnidock/sensor/puerta` | — | JSON `{"abierta": bool}` |

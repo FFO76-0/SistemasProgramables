@@ -21,7 +21,7 @@ Esta guía documenta el armado mecánico y eléctrico de **OmniDock** con los va
 | **Monedas** | Barrera 0 — antes de la ventana de $1 | **GPIO 13** (`D13`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
 | **Monedas** | Barrera 1 — entre $1 y $2 | **GPIO 14** (`D14`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
 | **Monedas** | Barrera 2 — entre $2 y $5 | **GPIO 26** (`D26`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
-| **Monedas** | Barrera 3 — entre $5 y $10 | **GPIO 33** (`D33`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
+| **Monedas** | Barrera 3 — entre $5 y $10 | **GPIO 34** (`D34`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **100 kΩ** a `3.3 V` |
 | **Billetes** | Barrera IR Ranura de Billetes | **GPIO 32** (`D32`) | `3.3 V` (`3V3`) | LED IR negro con **100 Ω** a `3.3 V`; receptor transparente con **10 kΩ** a `3.3 V` (`ADC1`). Medido: sin billete ≈ 0.7–0.9 V, con billete ≈ 2.6 V |
 | **Billetes** | Driver L298N (`IN1` / `IN2` / `ENA`) | **GPIO 18 / 19 / 21** | `5 V` en bornes `12V` y `5V` | Quitar el jumper de `ENA` y el de `5V-EN` |
 | **Bóveda** | Sensor Magnético Puerta (Reed MC-38) | **GPIO 15** (`D15`) | `GND` | Un cable a `D15` y el otro a `GND` (usa `PULL_UP` interno) |
@@ -59,9 +59,9 @@ Coloca las **dos protoboards de 830 puntos juntas** (`165 × 110 mm`) dentro del
    * **Pin 6 (`SPK_1`) y Pin 8 (`SPK_2`):** → 2 cables largos que subirán por el ducto trasero derecho hasta la bocina en `P4`.
    * **Tarjeta microSD (FAT32):** insertada con la carpeta `/mp3/` y los audios `0001.mp3` a `0013.mp3`.
 3. **Resistencias de las 5 barreras IR (en la protoboard trasera, conectadas al Riel ROJO 2 de `+3.3 V`):**
-   * **4 barreras de monedas (`D13, D14, D26, D33`):**
+   * **4 barreras de monedas (`D13, D14, D26, D34`):**
      * Clava **4 resistencias de `100 Ω`** desde el **Riel ROJO 2 (`+3.3 V`)** a 4 filas libres; de ahí saldrán los 4 cables positivos para los **4 LEDs IR negros** del riel `P4b`.
-     * Clava **4 resistencias de `100 kΩ`** desde el **Riel ROJO 2 (`+3.3 V`)** a 4 filas libres conectadas a **`D13`**, **`D14`**, **`D26`** y **`D33`**; de ahí saldrán los 4 cables de señal para los **4 fototransistores transparentes** del riel `P4b`.
+     * Clava **4 resistencias de `100 kΩ`** desde el **Riel ROJO 2 (`+3.3 V`)** a 4 filas libres conectadas a **`D13`**, **`D14`**, **`D26`** y **`D34`**; de ahí saldrán los 4 cables de señal para los **4 fototransistores transparentes** del riel `P4b`.
    * **1 barrera de la ranura de billetes (`D32`):**
      * Clava **1 resistencia de `100 Ω`** desde el **Riel ROJO 2 (`+3.3 V`)** a una fila libre; de ahí sube el cable para el **LED IR negro** de la ranura de billetes en `P3`.
      * Clava **1 resistencia de `10 kΩ`** desde el **Riel ROJO 2 (`+3.3 V`)** a una fila conectada a **`D32`**; de ahí sube el cable de señal para el **fototransistor transparente** de la ranura de billetes en `P3`. Con `100 kΩ` el receptor se satura y el billete casi no cambia el voltaje.
@@ -133,8 +133,8 @@ Coloca las **dos protoboards de 830 puntos juntas** (`165 × 110 mm`) dentro del
      * **`TX` del AS608** → pin **`D4`** de la ESP32.
      * **`RX` del AS608** → pin **`D5`** de la ESP32.
      * *(Deja `VA`, `TCH`, `D+` y `D-` sin conectar).*
-4. **Riel de Monedas con 4 Ventanas (`06_P4b_cartucho_riel_sensores.stl`, `D13, D14, D26, D33`):**
-   * Hay 4 barreras, una en cada hueco entre ventanas, de izquierda (entrada) a derecha: **Barrera 0** justo antes de la ventana de $1 → **`D13`**; **Barrera 1** entre $1 y $2 → **`D14`**; **Barrera 2** entre $2 y $5 → **`D26`**; **Barrera 3** entre $5 y $10 → **`D33`**.
+4. **Riel de Monedas con 4 Ventanas (`06_P4b_cartucho_riel_sensores.stl`, `D13, D14, D26, D34`):**
+   * Hay 4 barreras, una en cada hueco entre ventanas, de izquierda (entrada) a derecha: **Barrera 0** justo antes de la ventana de $1 → **`D13`**; **Barrera 1** entre $1 y $2 → **`D14`**; **Barrera 2** entre $2 y $5 → **`D26`**; **Barrera 3** entre $5 y $10 → **`D34`**.
    * **Al frente (4 tubos de Ø 5.3):** mete los **4 LEDs IR negros de 5 mm** **hasta el tope** (la pestaña topa con el tubo y la punta queda escondida). Pega sus cables por fuera de la pared de enfrente (cinta o silicón) y llévalos hasta el final de la rampa. Pata negativa (`-`) a **Riel AZUL (`GND`)**; pata positiva (`+`) a su resistencia de **`100 Ω`** en el **Riel ROJO 2 (`+3.3 V`)**.
    * **Atrás (4 tubos de Ø 3.4):** mete cada **fototransistor transparente de 3 mm** por el agujero de la pared de atrás de su ducto de cable, hasta que su pestaña tope con el tubo. Dobla las patas hacia arriba dentro del ducto y saca el cable por la salida de atrás, en la parte alta. Pata del emisor a **`GND`**; la otra a su GPIO, con **`100 kΩ`** a **`+3.3 V`**.
    * Prueba con `firmware/pruebas/prueba3_monedas.py` antes de pegar: libre `0`, tapado `1`.

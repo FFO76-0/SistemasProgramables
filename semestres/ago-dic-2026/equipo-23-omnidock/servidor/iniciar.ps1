@@ -13,10 +13,38 @@
 # Solo ver la IP de la camara:       ... .\iniciar.ps1 -SoloBuscar
 param([switch]$SinFirebase, [switch]$SoloBuscar)
 
+$mosq = Get-Service -Name mosquitto -ErrorAction SilentlyContinue
+if (-not $mosq) {
+    Write-Host "No esta instalado Mosquitto (ver servidor/mosquitto/LEEME.md)." -ForegroundColor Red
+} elseif ($mosq.Status -ne 'Running') {
+    try { Start-Service mosquitto -ErrorAction Stop; Write-Host "Mosquitto encendido." }
+    catch { Write-Host "Mosquitto esta apagado. Abre PowerShell como administrador y corre: Start-Service mosquitto" -ForegroundColor Red }
+}
+
 # Enciende la zona movil de Windows si se apago (su nombre y clave van en firmware/config.py).
 & (Join-Path $PSScriptRoot "zona_movil.ps1")
-Write-Host "Esperando 25 s a que las placas se conecten..."
-Start-Sleep -Seconds 25
+
+function Probar-Camara($ip) {
+    $bytes = & curl.exe -s -m 3 -o NUL -w "%{size_download}" "http://$ip/capture"
+    return ([int]$bytes -ge 38400)
+}
+
+# 1) Lo mas rapido: la zona movil anota cada equipo conectado; se prueba solo a esos.
+#    Se repite hasta 40 s, lo que tardan las placas en conectarse despues de prenderlas.
+Write-Host "Buscando la camara en la zona movil (hasta 40 s)..."
+$ip = $null
+$limite = (Get-Date).AddSeconds(40)
+while (-not $ip -and (Get-Date) -lt $limite) {
+    $vecinos = Get-NetNeighbor -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -match '^192\.168\.137\.' -and $_.IPAddress -notmatch '\.(1|255)$' -and
+                       $_.State -ne 'Unreachable' -and $_.LinkLayerAddress -and
+                       $_.LinkLayerAddress -notin @('ff-ff-ff-ff-ff-ff', '00-00-00-00-00-00') } |
+        ForEach-Object { $_.IPAddress }
+    foreach ($v in $vecinos) {
+        if (Probar-Camara $v) { $ip = $v; break }
+    }
+    if (-not $ip) { Start-Sleep -Seconds 3 }
+}
 
 # Redes donde puede estar: la zona movil (192.168.137.x) y la red Wi-Fi de la laptop.
 $redes = Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred |
@@ -34,22 +62,11 @@ function Buscar-Camara($red) {
     $abiertos = $tareas | Where-Object { $_.t.Status -eq "RanToCompletion" -and $_.cli.Connected } | ForEach-Object { $_.ip }
     $tareas | ForEach-Object { $_.cli.Close() }
     foreach ($ip in ($abiertos | Select-Object -First 8)) {
-        $bytes = & curl.exe -s -m 8 -o NUL -w "%{size_download}" "http://$ip/capture"
-        if ([int]$bytes -ge 38400) { return $ip }
+        if (Probar-Camara $ip) { return $ip }
     }
     return $null
 }
 
-# 1) Lo mas rapido: la zona movil anota cada equipo conectado; se prueba solo a esos.
-$ip = $null
-$vecinos = Get-NetNeighbor -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-    Where-Object { $_.IPAddress -match '^192\.168\.137\.' -and $_.IPAddress -notmatch '\.(1|255)$' -and
-                   $_.LinkLayerAddress -and $_.LinkLayerAddress -ne 'ff-ff-ff-ff-ff-ff' } |
-    ForEach-Object { $_.IPAddress }
-foreach ($v in $vecinos) {
-    $bytes = & curl.exe -s -m 8 -o NUL -w "%{size_download}" "http://$v/capture"
-    if ([int]$bytes -ge 38400) { $ip = $v; break }
-}
 # 2) Si no aparece, se busca en cada red.
 if (-not $ip) {
     foreach ($r in $redes) {
@@ -67,7 +84,17 @@ if ($ip) {
     Write-Host "El servidor arranca igual; los billetes se devolveran hasta que aparezca."
 }
 if ($SoloBuscar) { return }
+
+# Un servidor viejo abierto publicaria otro saldo encima del bueno: se cierra antes de arrancar.
+Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -match 'mqtt_bridge\.py' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; Write-Host "Servidor anterior cerrado (PID $($_.ProcessId))." }
 if ($SinFirebase) { $env:OMNIDOCK_SIN_FIREBASE = "1" } else { Remove-Item Env:OMNIDOCK_SIN_FIREBASE -ErrorAction SilentlyContinue }
 
+if (-not (Test-Path (Join-Path $PSScriptRoot "credenciales_firebase.json")) -and -not $SinFirebase) {
+    Write-Host "Falta servidor/credenciales_firebase.json: el saldo solo se guarda local." -ForegroundColor Yellow
+}
+
 Start-Process (Join-Path $PSScriptRoot "..\interfaz\index.html")
-python (Join-Path $PSScriptRoot "mqtt_bridge.py")
+Write-Host "Servidor corriendo. Para apagarlo: Ctrl+C." -ForegroundColor Green
+python -u (Join-Path $PSScriptRoot "mqtt_bridge.py")

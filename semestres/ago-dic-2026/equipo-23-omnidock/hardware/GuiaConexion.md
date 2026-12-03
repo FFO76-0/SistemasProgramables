@@ -38,7 +38,7 @@ Arma **una etapa a la vez**. Al terminar cada etapa mide lo que dice su tabla y 
 | 13 | Barrera 0 de monedas (antes de la ventana de $1) | receptor con 100 kΩ a 3.3 V |
 | 14 | Barrera 1 ($1 → $2) | igual |
 | 26 | Barrera 2 ($2 → $5) | igual |
-| 33 | Barrera 3 ($5 → $10) | igual |
+| 34 | Barrera 3 ($5 → $10) | igual |
 | 32 | Barrera de la ranura de billetes (ADC) | receptor con 10 kΩ y 100 nF |
 | 23 | Patas negativas de los 3 LED blancos | prenden con 0; 220 Ω por LED desde 5 V |
 | 18 / 19 | L298N IN1 / IN2 | |
@@ -103,7 +103,7 @@ Si tu receptor viene marcado al revés, se nota en la medición: se queda siempr
 |---|---|---|
 | ¿Prende el LED IR? | Míralo con la **cámara frontal del celular** | Se ve un puntito morado |
 | Corriente del LED | Voltaje entre las dos patas de su resistencia de 100 Ω | **1.8 – 2.2 V** (≈ 20 mA). 0 V = LED al revés o abierto. |
-| Haz libre | GPIO (D13, D14, D26 o D33) a GND | **menor de 0.3 V** |
+| Haz libre | GPIO (D13, D14, D26 o D34) a GND | **menor de 0.3 V** |
 | Haz cortado (moneda o dedo en la ventana) | igual | **mayor de 2.5 V** |
 | Falso contacto | Con la punta en el GPIO, **mueve los cables** | El valor no debe brincar |
 
