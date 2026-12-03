@@ -96,10 +96,12 @@ equipo-23-omnidock/
 │   ├── index.html         ← Dashboard IoT con Chart.js
 │   └── README.md          ← Documentación frontend
 ├── media/                 ← Diagrama 2D, armado 3D, vistas de la carcasa y fotos del prototipo
+│   └── dashboard/         ← Capturas del dashboard funcionando
 ├── docs/
 │   ├── HAL.md             ← Mapeo de pines hardware
 │   └── reporte_final.md   ← Reporte final (se exporta a reporte_final.pdf)
 ├── ARRANQUE.md            ← Cómo encender todo, paso a paso
+├── INICIAR_OMNIDOCK.bat   ← Doble clic: zona móvil, servidor y dashboard
 └── README.md              ← Este documento
 ```
 
@@ -206,7 +208,7 @@ Crear el archivo `firmware/config.py` copiando `config.example.py` (está ignora
 cd servidor
 powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
 ```
-`iniciar.ps1` enciende la zona móvil, encuentra la IP de la cámara, abre el dashboard y arranca `mqtt_bridge.py` (`-SinFirebase` para probar sin internet). Guía completa de encendido: [`ARRANQUE.md`](ARRANQUE.md).
+O doble clic en `INICIAR_OMNIDOCK.bat` (hace lo mismo). `iniciar.ps1` cierra cualquier servidor anterior, revisa Mosquitto, enciende la zona móvil, encuentra la IP de la cámara, abre el dashboard y arranca `mqtt_bridge.py` (`-SinFirebase` para probar sin internet). Guía completa de encendido: [`ARRANQUE.md`](ARRANQUE.md).
 La IA usa el modelo `servidor/ia/modelo_billetes.npz`, que se entrena con fotos de la propia cámara (`python ia/calibrar.py capturar …`, `entrenar` y `probar`; pasos en [`servidor/ia/LEEME.md`](servidor/ia/LEEME.md)).
 
 **4. Abrir la interfaz web:**
@@ -239,6 +241,8 @@ Dashboard de **alto contraste y lectura sencilla** ubicado en `interfaz/index.ht
 | 🔴 Control remoto | Botones para liberar o bloquear el seguro biométrico a distancia y registrar nuevas huellas dactilares |
 | 📅 Historial y Alertas | Bitácora en vivo que marca en rojo intenso cualquier evento de seguridad (rechazos biométricos o billetes falsos) |
 
+![Dashboard en vivo: saldo, desglose por denominación y bitácora, sincronizado con Firebase](media/dashboard/dashboard_en_vivo.png)
+
 ---
 
 ## 🎥 Demostración
@@ -264,7 +268,7 @@ Documento completo: [`docs/HAL.md`](docs/HAL.md).
 | Barrera IR 0 Monedas — antes de la ventana de $1 | GPIO 13 | Entrada (3.3 V, 100 kΩ pull-up) | `omnidock/sensor/moneda` | JSON `{"valor": 1\|2\|5\|10}` |
 | Barrera IR 1 Monedas — entre $1 y $2 | GPIO 14 | Entrada (3.3 V, 100 kΩ pull-up) | `omnidock/sensor/moneda` | JSON `{"valor": 2\|5\|10}` |
 | Barrera IR 2 Monedas — entre $2 y $5 | GPIO 26 | Entrada (3.3 V, 100 kΩ pull-up) | `omnidock/sensor/moneda` | JSON `{"valor": 5\|10}` |
-| Barrera IR 3 Monedas — entre $5 y $10 | GPIO 33 | Entrada (3.3 V, 100 kΩ pull-up) | `omnidock/sensor/moneda` | JSON `{"valor": 10}` |
+| Barrera IR 3 Monedas — entre $5 y $10 | GPIO 34 | Entrada (3.3 V, 100 kΩ pull-up) | `omnidock/sensor/moneda` | JSON `{"valor": 10}` |
 | Barrera IR Ranura Billete (5 mm) | GPIO 32 | ADC (3.3 V, 10 kΩ pull-up) | `omnidock/sensor/billete_in` | JSON `{"detectado": 1}` |
 | Reed Switch Puerta (MC-38)| GPIO 15 | Entrada (3.3 V) | `omnidock/sensor/puerta` | JSON `{"abierta": bool}` |
 | Lector Huella AS608 | **GPIO 5 / 4** | UART2 (3.3 V) | `omnidock/sensor/huella` | JSON `{"id": int, "acceso": true}` |

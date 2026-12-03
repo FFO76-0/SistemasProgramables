@@ -50,3 +50,8 @@ LUZ_ENCENDIDA_EN_BAJO = True
 # Ranura de billetes (receptor con 10 kohm): reposo ~1.4 V, con billete ~2.4 V.
 # Al arrancar mide el reposo y pone el umbral este margen arriba (~1.9 V).
 MARGEN_IR_BILLETE_V = 0.50
+
+# Monedas: cuanto espera (ms) sin que la moneda cruce otra barrera antes de
+# decidir que ya cayo en su ventana. Mas bajo = detecta mas rapido $1, $2 y $5;
+# muy bajo puede contar una moneda lenta antes de que llegue a la siguiente barrera.
+ESPERA_MONEDA_MS = 500

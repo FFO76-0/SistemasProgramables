@@ -51,7 +51,7 @@ TOPIC_CMD_LUZ = b"omnidock/actuador/luz/cmd"  # ON / OFF (calibrar.py la usa par
 CORTADO_EN_ALTO = getattr(config, "BARRERA_CORTADA_EN_ALTO", True)
 # Riel de 4 ventanas: barrera 0 antes de la ventana de $1 (GPIO 13), 1 entre $1 y $2 (14),
 # 2 entre $2 y $5 (26), 3 entre $5 y $10 (34).
-rampa = RampaBarreras((13, 14, 26, 34), espera_ms=getattr(config, "ESPERA_MONEDA_MS", 1200),
+rampa = RampaBarreras((13, 14, 26, 34), espera_ms=getattr(config, "ESPERA_MONEDA_MS", 500),
                       cortado_en_alto=CORTADO_EN_ALTO)
 # Luz de cámara: 3 LEDs blancos en GPIO 23, solo mientras hay billete. En la alcancía cada
 # LED va de 5 V con 220 ohm y sus patas negativas al GPIO 23, así que prenden con 0
