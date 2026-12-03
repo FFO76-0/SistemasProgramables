@@ -41,7 +41,7 @@
 
 **OmniDock** es una alcancía inteligente pensada para **personas con discapacidad visual, adultos mayores y pequeños comerciantes**, quienes tienen dificultad para identificar billetes y monedas por sí mismos y se exponen a fraudes o al llamado "robo hormiga". El sistema recibe el dinero, **valida los billetes con una cámara y un algoritmo de visión artificial, clasifica mecánicamente las monedas, anuncia cada ingreso en voz alta** y resguarda todo tras una puerta que **solo se abre con la huella del dueño**.
 
-A diferencia de una alcancía común o de un lector de billetes aislado, OmniDock integra en un solo dispositivo **validación, conteo, audio y custodia biométrica**, y permite a un familiar de apoyo **consultar el saldo (gráfica en tiempo real) y bloquear el sistema de forma remota** desde un Dashboard IoT, todo con componentes accesibles y de bajo costo.
+A diferencia de una alcancía común o de un lector de billetes aislado, OmniDock integra en un solo dispositivo **validación, conteo, audio y custodia biométrica**, y permite a un familiar de apoyo **consultar el saldo (gráfica por hora, día, semana o mes) y bloquear el sistema de forma remota** desde un Dashboard IoT, todo con componentes accesibles y de bajo costo.
 
 ---
 
@@ -89,17 +89,16 @@ equipo-23-omnidock/
 ├── hardware/
 │   ├── README.md          ← Descripción de conexiones
 │   ├── InstruccionesArmado.md
-│   ├── GuiaConexion.md    ← Conexión paso a paso y qué medir con el multímetro
 │   ├── esquematico.png    ← Diagrama de circuito
 │   └── stl/               ← Las 8 piezas de la carcasa para imprimir y su guía
 ├── interfaz/
 │   ├── index.html         ← Dashboard IoT con Chart.js
 │   └── README.md          ← Documentación frontend
 ├── media/                 ← Diagrama 2D, armado 3D, vistas de la carcasa y fotos del prototipo
-│   └── dashboard/         ← Capturas del dashboard funcionando
+│   ├── dashboard/         ← Capturas del dashboard funcionando
+│   └── firebase/          ← Capturas de los datos guardados en Firebase
 ├── docs/
-│   ├── HAL.md             ← Mapeo de pines hardware
-│   └── reporte_final.md   ← Reporte final (se exporta a reporte_final.pdf)
+│   └── HAL.md             ← Mapeo de pines hardware
 ├── ARRANQUE.md            ← Cómo encender todo, paso a paso
 ├── INICIAR_OMNIDOCK.bat   ← Doble clic: zona móvil, servidor y dashboard
 └── README.md              ← Este documento
@@ -132,6 +131,9 @@ El sistema utiliza un **Broker Mosquitto Local** (PC del equipo) para máxima ve
 | `omnidock/actuador/huella/cmd` | Broker → ESP32 | Registrar una huella nueva en el AS608 | ✅ Implementado |
 | `omnidock/actuador/luz/cmd` | Broker → ESP32 | Prender o apagar los LED blancos de la cámara | ✅ Implementado |
 | `omnidock/servidor/saldo` | Servidor → Interfaz| Resumen JSON de saldo, desglose e historial | ✅ Implementado |
+| `omnidock/servidor/historico` | Servidor → Interfaz | Serie `[[ms, saldo], ...]` con cada cambio de saldo, para la gráfica (retenido) | ✅ Implementado |
+| `omnidock/servidor/retiro` | Interfaz → Servidor | Cantidad que se sacó de la bóveda (`{"monto": 530}`); la bocina dice el monto | ✅ Implementado |
+| `omnidock/servidor/ingreso_manual` | Interfaz → Servidor | Moneda o billete que entró y no se detectó (`{"billetes": {"200": 1}}`) | ✅ Implementado |
 
 ---
 
@@ -181,8 +183,6 @@ El esquemático completo se encuentra exportado dentro de la carpeta `hardware/`
 ![Diagrama de conexiones](hardware/esquematico.png)
 
 ![Armado dentro de la carcasa](media/armado_3D_carcasa.png)
-
-Conexión paso a paso y valores a medir: [`hardware/GuiaConexion.md`](hardware/GuiaConexion.md).
 
 ---
 
@@ -235,10 +235,13 @@ Dashboard de **alto contraste y lectura sencilla** ubicado en `interfaz/index.ht
 | Elemento | Descripción |
 |----------|-------------|
 | 💰 Saldo total | Monto acumulado actualizado en tiempo real vía WebSockets |
-| 📈 Gráfica Histórica | Trazado Chart.js con la evolución de ingresos monetarios |
+| 📈 Gráfica Histórica | Chart.js con el saldo al final de cada periodo (línea) y lo que entró (barras). Por defecto muestra los últimos 30 **días**; con los botones **Hora / Día / Semana / Mes** cambia a 24 horas, 12 semanas o 12 meses. El historial se guarda en `servidor/historico_saldo.json` y en Firebase, así que no se pierde al reiniciar |
 | 💵 Desglose | Conteo individual de monedas y billetes ingresados |
 | 🚪 Estado de la puerta | Indicador visual (Segura / Alerta apertura) en sincronía con el MC-38 |
 | 🔴 Control remoto | Botones para liberar o bloquear el seguro biométrico a distancia y registrar nuevas huellas dactilares |
+| 🔓 Bóveda abierta | Al entrar una huella válida aparece **"¡Bóveda abierta!"** en rojo, y la bocina pide anotar en la página lo que se retire |
+| 💸 Retirar dinero | Se escribe la cantidad que se sacó (o "Vaciar Todo"); el servidor la resta del saldo, ajusta el desglose con la combinación de piezas de la bóveda que da esa cantidad con menos piezas, lo guarda en Firebase y la bocina dice el monto ("Retiraste quinientos treinta pesos") |
+| ➕ Ingreso no detectado | Si la alcancía se tragó una moneda o billete sin sumarlo, se elige cuál y cuántos, y se suma al saldo |
 | 📅 Historial y Alertas | Bitácora en vivo que marca en rojo intenso cualquier evento de seguridad (rechazos biométricos o billetes falsos) |
 
 ![Dashboard en vivo: saldo, desglose por denominación y bitácora, sincronizado con Firebase](media/dashboard/dashboard_en_vivo.png)
@@ -246,8 +249,6 @@ Dashboard de **alto contraste y lectura sencilla** ubicado en `interfaz/index.ht
 ---
 
 ## 🎥 Demostración
-
-**Reporte final:** [`docs/reporte_final.md`](docs/reporte_final.md)
 
 **Video de demostración (YouTube):** [▶️ Canal Oficial OmniDock](https://youtube.com/@omnidock_sistemasprogramables?si=SbqNf1KXrRyeVOAZ)
 
@@ -282,22 +283,25 @@ Documento completo: [`docs/HAL.md`](docs/HAL.md).
 
 ## 🔥 Esquema Firebase
 
-La base de datos se estructuró exactamente en tres colecciones principales dentro de Firebase RTDB para cumplir con los lineamientos de integración de la materia. (Detalles en `firebase/esquema.md`).
+El servidor guarda todo en **Firebase Realtime Database** dentro del nodo `/omnidock/`, en cinco colecciones (detalles en [`firebase/esquema.md`](firebase/esquema.md)):
 
-```text
-/omnidock/
-  /lecturas/{timestamp}/
-      sensor: "rampa_monedas" | "as608" | "mc38"
-      valor/estado: [datos del evento]
-  /eventos_ia/{timestamp}/
-      deteccion: "billete_100_mxn" | "rechazado"
-      confianza: 0.88
-  /estado_actual/
-      saldo_total: 670
-      puerta_abierta: false
-      monedas: {...}
-      billetes: {...}
-```
+| Colección | Qué guarda |
+|---|---|
+| `lecturas/{timestamp}` | Cada moneda, huella, apertura de puerta e ingreso manual |
+| `eventos_ia/{timestamp}` | Cada billete: lo que detectó la IA, su confianza y si se guardó o se devolvió |
+| `retiros/{timestamp}` | Cada retiro registrado en el dashboard y las piezas que se descontaron |
+| `historico_saldo/{timestamp}` | El saldo cada vez que cambia (para la gráfica) |
+| `estado_actual` | Saldo, desglose de monedas y billetes, puerta y bitácora |
+
+Solo el servidor escribe (SDK de administrador); las reglas cierran la lectura y escritura a cualquier otro cliente.
+
+| | |
+|---|---|
+| ![Colecciones de OmniDock en Firebase](media/firebase/01_vista_general.png) | ![Estado actual: saldo y desglose](media/firebase/02_estado_actual.png) |
+| ![Lecturas de sensores](media/firebase/03_lecturas.png) | ![Eventos de la IA: billete aceptado y rechazados](media/firebase/04_eventos_ia.png) |
+| ![Retiros registrados](media/firebase/05_retiros.png) | ![Historial del saldo para la gráfica](media/firebase/06_historico_saldo.png) |
+
+![Reglas de seguridad: lectura y escritura cerradas](media/firebase/07_reglas_seguridad.png)
 
 ---
 

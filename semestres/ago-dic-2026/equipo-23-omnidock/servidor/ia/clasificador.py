@@ -112,6 +112,11 @@ class FlujoCamara:
         with self._lock:
             return self._version, (self._frame.copy() if self._frame is not None else None)
 
+    def segundos_sin_video(self):
+        """Cuánto lleva sin llegar un cuadro del stream (infinito si nunca llegó)."""
+        with self._lock:
+            return float("inf") if self._frame is None else time.monotonic() - self._ts
+
     def version_actual(self):
         with self._lock:
             return self._version

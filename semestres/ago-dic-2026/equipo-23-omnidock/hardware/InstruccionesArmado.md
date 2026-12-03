@@ -9,7 +9,6 @@
 Esta guía documenta el armado mecánico y eléctrico de **OmniDock** con los valores probados en hardware, piso por piso (`P1 → P2 → P3 → P4`).
 
 - Diagrama de conexiones: [`esquematico.png`](esquematico.png). Dónde va cada pieza dentro de la carcasa: [`../media/armado_3D_carcasa.png`](../media/armado_3D_carcasa.png).
-- Qué medir con el multímetro en cada etapa: [`GuiaConexion.md`](GuiaConexion.md).
 - Piezas para imprimir: [`stl/`](stl/).
 
 ---

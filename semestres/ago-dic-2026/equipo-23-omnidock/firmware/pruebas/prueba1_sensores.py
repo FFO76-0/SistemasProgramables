@@ -28,7 +28,7 @@ puerta = Pin(15, Pin.IN, Pin.PULL_UP)
 def volts(a):
     return sum(a.read() for _ in range(16)) * 3.3 / 4095 / 16
 
-print("Monedas: libre < 0.3 V, tapado > 2.5 V | Billete: anota sin y con billete")
+print("Monedas: libre < 0.3 V, tapado > 2.5 V | Billete: reposo ~1.4 V, con billete ~2.4 V")
 print("Mueve los cables mientras corre: si un valor brinca, ahí hay un falso contacto.")
 while True:
     linea = "  ".join("%s=%.2fV" % (SENSORES[k][0], volts(a)) for k, a in enumerate(adcs))

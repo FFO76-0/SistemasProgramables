@@ -13,6 +13,7 @@ __pycache__/
 mp3/
 ultima_captura_billete.jpg
 estado_boveda.json
+historico_saldo.json
 servidor/fotos_calibracion/
 # Imágenes oficiales de Banxico para las fotos sintéticas (no se redistribuyen)
 servidor/ia/referencias/

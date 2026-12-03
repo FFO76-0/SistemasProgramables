@@ -62,7 +62,18 @@ Semestre: ago-dic-2026
     .log-time { color: var(--muted); font-family: monospace; margin-right: 12px; }
     .log-monto { font-weight: 700; color: var(--green); }
     .badge-fb { font-size: 0.78rem; padding: 3px 8px; border-radius: 6px; background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
-    .grafica-container { width: 100%; height: 250px; }
+    .grafica-container { width: 100%; height: 280px; }
+    .grafica-encabezado { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .periodos { display: flex; background: #0b1320; border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
+    .periodos button { background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 6px; font-size: 0.85rem; }
+    .periodos button.activo { background: #0ea5e9; color: #fff; }
+    input.exceso { border-color: var(--red) !important; color: var(--red) !important; }
+    .log-monto.retiro { color: var(--amber); }
+    .boveda-abierta { color: var(--red); font-size: 1.7rem; font-weight: 800; margin: 6px 0 8px; animation: parpadeo 1.2s ease-in-out infinite; }
+    @keyframes parpadeo { 50% { opacity: 0.55; } }
+    .manual-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .manual-fila select, .manual-fila input { background: #0b1320; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 0.95rem; }
+    .manual-fila input { width: 80px; text-align: center; }
   </style>
 </head>
 <body>
@@ -94,6 +105,7 @@ Semestre: ago-dic-2026
         <div style="font-size: 1.05rem; margin-bottom: 6px;">
           Estado: <strong id="estadoPuerta" style="color: var(--green);">Cerrada (Segura)</strong>
         </div>
+        <div class="boveda-abierta" id="avisoBoveda" hidden>¡Bóveda abierta!</div>
         <div style="font-size: 0.85rem; color: var(--muted);" id="estadoHuella">
           Lector AS608 activo en espera de huella
         </div>
@@ -107,7 +119,15 @@ Semestre: ago-dic-2026
 
     <!-- REQUISITO SPRINT 3: Gráfica Histórica -->
     <div class="card" style="margin-bottom: 20px;">
-      <div class="card-title">Gráfica Histórica de Ingresos (Tiempo Real)</div>
+      <div class="grafica-encabezado">
+        <div class="card-title" style="margin: 0;">Gráfica Histórica de Saldo e Ingresos</div>
+        <div class="periodos" id="periodos">
+          <button data-periodo="hora">Hora</button>
+          <button data-periodo="dia" class="activo">Día</button>
+          <button data-periodo="semana">Semana</button>
+          <button data-periodo="mes">Mes</button>
+        </div>
+      </div>
       <div class="grafica-container">
         <canvas id="graficaSaldo"></canvas>
       </div>
@@ -128,6 +148,34 @@ Semestre: ago-dic-2026
       </div>
     </div>
 
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-title">Retirar Dinero</div>
+      <div style="font-size: 0.85rem; color: var(--muted);">
+        Abre la bóveda con tu huella, saca el dinero y escribe cuánto sacaste.
+      </div>
+      <form class="manual-fila" onsubmit="registrarRetiro(); return false;">
+        <span style="font-size: 1.2rem; font-weight: 700;">$</span>
+        <input type="number" id="retiroMonto" min="1" step="1" placeholder="0" style="width: 140px; font-size: 1.2rem;" oninput="revisarRetiro()" />
+        <span style="color: var(--muted);">MXN</span>
+        <button type="submit" class="btn-amber">Registrar Retiro</button>
+        <button type="button" class="btn-secondary" onclick="llenarTodo()">Vaciar Todo</button>
+      </form>
+      <div id="retiroError" style="color: var(--red); margin-top: 8px; min-height: 1.2em;"></div>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-title">Registrar Moneda o Billete No Detectado</div>
+      <div style="font-size: 0.85rem; color: var(--muted);">
+        Si la alcancía se tragó una moneda o un billete y no lo sumó, anótalo aquí.
+      </div>
+      <div class="manual-fila">
+        <select id="manualPieza"></select>
+        <span style="color: var(--muted);">Cantidad</span>
+        <input type="number" id="manualCantidad" min="1" step="1" value="1" />
+        <button class="btn-primary" onclick="registrarIngresoManual()">Sumar al Saldo</button>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-title">Bitácora de Eventos y Alertas</div>
       <ul class="log-list" id="bitacoraLista">
@@ -139,48 +187,121 @@ Semestre: ago-dic-2026
   <script>
     let client = null;
     let chartSaldo = null;
-    let historialTiempos = [];
-    let historialMontos = [];
+    let serieSaldo = [];      // [[ms, saldo], ...] que publica el servidor en omnidock/servidor/historico
+    let periodo = 'dia';
+
+    // Cuántos periodos se muestran hacia atrás y cómo se rotulan
+    const PERIODOS = {
+      hora:   { n: 24, etiqueta: d => d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) },
+      dia:    { n: 30, etiqueta: d => d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) },
+      semana: { n: 12, etiqueta: d => 'Sem ' + d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) },
+      mes:    { n: 12, etiqueta: d => d.toLocaleDateString('es-MX', { month: 'short', year: 'numeric' }) }
+    };
+
+    function inicioDe(fecha, p) {
+      const d = new Date(fecha);
+      d.setMinutes(0, 0, 0);
+      if (p === 'hora') return d;
+      d.setHours(0);
+      if (p === 'semana') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));  // lunes
+      if (p === 'mes') d.setDate(1);
+      return d;
+    }
+
+    function mover(fecha, p, pasos) {
+      const d = new Date(fecha);
+      if (p === 'hora') d.setHours(d.getHours() + pasos);
+      else if (p === 'dia') d.setDate(d.getDate() + pasos);
+      else if (p === 'semana') d.setDate(d.getDate() + 7 * pasos);
+      else d.setMonth(d.getMonth() + pasos);
+      return d;
+    }
+
+    // Por periodo: saldo al terminar y lo que entró (suma de los aumentos del saldo)
+    function agruparSerie(serie, p, ahora = new Date()) {
+      const { n, etiqueta } = PERIODOS[p];
+      const actual = inicioDe(ahora, p);
+      const etiquetas = [], saldos = [], ingresos = [];
+      let i = 0, ultimo = null;
+      for (let k = n - 1; k >= 0; k--) {
+        const ini = mover(actual, p, -k).getTime(), fin = mover(actual, p, -k + 1).getTime();
+        let entro = 0;
+        for (; i < serie.length && serie[i][0] < fin; i++) {
+          const previo = ultimo === null ? 0 : ultimo;  // la alcancía empieza en $0
+          if (serie[i][0] >= ini && serie[i][1] > previo) entro += serie[i][1] - previo;
+          ultimo = serie[i][1];
+        }
+        etiquetas.push(etiqueta(new Date(ini)));
+        saldos.push(ultimo);
+        ingresos.push(ultimo === null ? null : entro);
+      }
+      // los periodos antes del primer dato no se dibujan
+      const primero = saldos.findIndex(v => v !== null);
+      const desde = primero < 0 ? n : primero;
+      return { etiquetas: etiquetas.slice(desde), saldos: saldos.slice(desde), ingresos: ingresos.slice(desde) };
+    }
 
     function inicializarGrafica() {
+      document.querySelectorAll('#periodos button').forEach(b => b.addEventListener('click', () => {
+        periodo = b.dataset.periodo;
+        document.querySelectorAll('#periodos button').forEach(x => x.classList.toggle('activo', x === b));
+        dibujarGrafica();
+      }));
+      if (typeof Chart === 'undefined') return;  // sin internet no carga Chart.js
       const ctx = document.getElementById('graficaSaldo').getContext('2d');
+      const dinero = v => '$' + Number(v).toLocaleString('es-MX');
       chartSaldo = new Chart(ctx, {
-        type: 'line',
         data: {
-          labels: historialTiempos,
+          labels: [],
           datasets: [{
-            label: 'Crecimiento de Saldo ($ MXN)',
-            data: historialMontos,
+            type: 'line',
+            label: 'Saldo al final del periodo ($ MXN)',
+            data: [],
             borderColor: '#2ea8ff',
             backgroundColor: 'rgba(46, 168, 255, 0.1)',
             borderWidth: 2,
             pointRadius: 3,
             fill: true,
-            tension: 0.3
+            tension: 0.3,
+            yAxisID: 'y'
+          }, {
+            type: 'bar',
+            label: 'Ingresos del periodo ($ MXN)',
+            data: [],
+            backgroundColor: 'rgba(56, 229, 77, 0.55)',
+            borderRadius: 4,
+            maxBarThickness: 40,
+            yAxisID: 'y1'
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: { duration: 300 },
+          interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { labels: { color: '#f0f6fc' } }
+            legend: { labels: { color: '#f0f6fc' } },
+            tooltip: { callbacks: { label: c => `${c.dataset.label.split(' (')[0]}: ${dinero(c.raw)}` } }
           },
           scales: {
             x: { ticks: { color: '#94a3b8' }, grid: { color: '#24354a' } },
-            y: { ticks: { color: '#94a3b8' }, grid: { color: '#24354a' }, beginAtZero: true }
+            y: { position: 'left', beginAtZero: true, grid: { color: '#24354a' },
+                 ticks: { color: '#2ea8ff', precision: 0, callback: dinero } },
+            y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false },
+                  ticks: { color: '#38e54d', precision: 0, callback: dinero } }
           }
         }
       });
+      dibujarGrafica();
+      setInterval(dibujarGrafica, 60000);  // para que avance la hora/día aunque no entre dinero
     }
 
-    function actualizarGrafica(nuevoSaldo) {
-      const hora = new Date().toLocaleTimeString();
-      if (historialTiempos.length > 15) {
-        historialTiempos.shift();
-        historialMontos.shift();
-      }
-      historialTiempos.push(hora);
-      historialMontos.push(nuevoSaldo);
+    function dibujarGrafica() {
+      if (!chartSaldo) return;
+      const g = agruparSerie(serieSaldo, periodo);
+      chartSaldo.data.labels = g.etiquetas;
+      chartSaldo.data.datasets[0].data = g.saldos;
+      chartSaldo.data.datasets[1].data = g.ingresos;
       chartSaldo.update();
     }
 
@@ -212,11 +333,15 @@ Semestre: ago-dic-2026
           const data = JSON.parse(payload.toString());
           if (topic === 'omnidock/servidor/saldo') {
             actualizarTablero(data);
+          } else if (topic === 'omnidock/servidor/historico') {
+            serieSaldo = Array.isArray(data) ? data : [];
+            dibujarGrafica();
           } else if (topic === 'omnidock/sensor/huella') {
             const el = document.getElementById('estadoHuella');
             if (data.acceso) {
               el.textContent = `Último acceso autorizado: Usuario ID #${data.id}`;
               el.style.color = '#38e54d';
+              mostrarBoveda(true);  // sin esperar al servidor
             } else if (data.acceso === false) {
               el.textContent = 'ALERTA: Intento de acceso con huella no registrada';
               el.style.color = '#ff4d4d';
@@ -227,13 +352,10 @@ Semestre: ago-dic-2026
     }
 
     function actualizarTablero(estado) {
+      ultimoEstado = estado;
+      revisarRetiro();
       document.getElementById('saldoTotal').textContent = `$${estado.saldo_total || 0} MXN`;
       document.getElementById('fbBadge').textContent = estado.firebase_sync ? 'Firebase: Sincronizado OK' : 'Alerta: Firebase Caído';
-
-      // Actualizar gráfica si el saldo cambió (o si es el primer dato)
-      if (historialMontos.length === 0 || historialMontos[historialMontos.length - 1] !== estado.saldo_total) {
-        actualizarGrafica(estado.saldo_total || 0);
-      }
 
       const m = estado.monedas || {};
       ['1', '2', '5', '10'].forEach(k => {
@@ -245,14 +367,7 @@ Semestre: ago-dic-2026
         document.getElementById('b' + k).textContent = b[k] || 0;
       });
 
-      const pEl = document.getElementById('estadoPuerta');
-      if (estado.puerta_abierta) {
-        pEl.textContent = 'ABIERTA / VULNERABLE';
-        pEl.style.color = '#f59e0b';
-      } else {
-        pEl.textContent = 'Cerrada (Segura)';
-        pEl.style.color = '#38e54d';
-      }
+      mostrarBoveda(!!estado.puerta_abierta);
 
       const ul = document.getElementById('bitacoraLista');
       const hist = estado.historial || [];
@@ -265,7 +380,7 @@ Semestre: ago-dic-2026
               <span class="log-time">[${item.hora}]</span>
               <span style="${isAlert ? 'color: var(--red); font-weight: 600;' : ''}">${item.evento}</span>
             </div>
-            <div class="log-monto">${item.monto > 0 ? '+$' + item.monto + ' MXN' : ''}</div>
+            <div class="log-monto${item.monto < 0 ? ' retiro' : ''}">${item.monto > 0 ? '+$' + item.monto + ' MXN' : item.monto < 0 ? '-$' + (-item.monto) + ' MXN' : ''}</div>
           </li>
         `;
         }).join('');
@@ -288,7 +403,68 @@ Semestre: ago-dic-2026
       }
     }
 
+    function mostrarBoveda(abierta) {
+      const pEl = document.getElementById('estadoPuerta');
+      pEl.textContent = abierta ? 'Abierta' : 'Cerrada (Segura)';
+      pEl.style.color = abierta ? 'var(--red)' : 'var(--green)';
+      document.getElementById('avisoBoveda').hidden = !abierta;
+    }
+
+    function registrarIngresoManual() {
+      const [g, d, etiqueta] = PIEZAS[Number(document.getElementById('manualPieza').value)];
+      const n = Number(document.getElementById('manualCantidad').value);
+      if (!Number.isInteger(n) || n < 1 || n > 500) { alert('La cantidad debe ser un número entero de 1 a 500.'); return; }
+      if (!confirm(`¿Sumar ${n} × ${etiqueta} ($${n * Number(d)} MXN) al saldo?`)) return;
+      enviarComando('omnidock/servidor/ingreso_manual', JSON.stringify({ [g]: { [d]: n } }));
+      document.getElementById('manualCantidad').value = 1;
+    }
+
+    // [grupo, denominación, etiqueta] para el ingreso manual
+    const PIEZAS = [
+      ['monedas', '1', 'Moneda $1'], ['monedas', '2', 'Moneda $2'], ['monedas', '5', 'Moneda $5'],
+      ['monedas', '10', 'Moneda $10'], ['billetes', '20', 'Billete $20'], ['billetes', '50', 'Billete $50'],
+      ['billetes', '100', 'Billete $100'], ['billetes', '200', 'Billete $200'], ['billetes', '500', 'Billete $500']
+    ];
+    let ultimoEstado = null;
+
+    function crearPanelRetiro() {
+      document.getElementById('manualPieza').innerHTML =
+        PIEZAS.map(([g, d, etiqueta], i) => `<option value="${i}">${etiqueta}</option>`).join('');
+    }
+
+    // ---- Retiro de dinero: el dueño escribe la cantidad que sacó
+    // Devuelve el monto válido, o null (y explica por qué) si no se puede registrar
+    function revisarRetiro() {
+      const input = document.getElementById('retiroMonto');
+      const texto = input.value.trim();
+      const monto = Number(texto);
+      const saldo = ultimoEstado ? (ultimoEstado.saldo_total || 0) : 0;
+      let error = '';
+      if (texto === '') error = '';
+      else if (!Number.isInteger(monto) || monto < 1) error = 'Escribe una cantidad entera en pesos.';
+      else if (monto > saldo) error = `En la bóveda solo hay $${saldo} MXN.`;
+      input.classList.toggle('exceso', error !== '');
+      document.getElementById('retiroError').textContent = error;
+      return texto !== '' && !error ? monto : null;
+    }
+
+    function registrarRetiro() {
+      if (!ultimoEstado) { alert('Todavía no llega el saldo del servidor.'); return; }
+      const monto = revisarRetiro();
+      if (monto === null) { document.getElementById('retiroMonto').focus(); return; }
+      if (!confirm(`¿Registrar un retiro de $${monto} MXN?`)) return;
+      enviarComando('omnidock/servidor/retiro', JSON.stringify({ monto }));
+      document.getElementById('retiroMonto').value = '';
+      revisarRetiro();
+    }
+
+    function llenarTodo() {
+      document.getElementById('retiroMonto').value = ultimoEstado ? (ultimoEstado.saldo_total || 0) : '';
+      revisarRetiro();
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+      crearPanelRetiro();
       inicializarGrafica();
       conectarBroker();
     });

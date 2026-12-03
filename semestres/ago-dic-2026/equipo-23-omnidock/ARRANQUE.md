@@ -36,7 +36,7 @@ Mosquitto arranca solo como servicio de Windows.
 - **Todas las tierras (GND) unidas.**
 - **Nunca unas los +5 V** de las dos fuentes.
 
-Detalle de cada conexión: [`hardware/GuiaConexion.md`](hardware/GuiaConexion.md).
+Detalle de cada conexión: [`hardware/esquematico.png`](hardware/esquematico.png).
 
 Espera unos 20 segundos: las dos placas se conectan solas a la zona móvil.
 
