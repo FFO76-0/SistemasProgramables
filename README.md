@@ -69,7 +69,7 @@ problemas reales de **inclusión social y computación cognitiva**, integrando:
 | # | Proyecto | Descripción | Integrantes | Carpeta | Video |
 |---|---------|-------------|-------------|---------|-------|
 | 21 | **K9 Rescue Cam** | Perchera de exploración canina | Lagos Guerrero Monserrat · Vargas Martínez Ian | [📁](semestres/ago-dic-2026/equipo-21-k9rescuecam) | ENTREGADO |
-| 22 | **MeowGuard** | Control ratones y cucarachas | Moreno Torres Mónica · Niño Cabrera Leonardo | [📁](semestres/ago-dic-2026/equipo-22-meowguard) | ENTREGADO |
+| 22 | **MeowGuard** | Control ratones y cucarachas | Moreno Torres Mónica · Niño Cabrera Leonardo | [📁](semestres/ago-dic-2026/equipo-22-meowguard) | CALIFICADO |
 | 23 | **OmniDock** | Alcancía biométrica discapacidad visual | Domínguez Zendejas Israel · Fernández Olmos Jesús · Rocha Manzano Emilio | [📁](semestres/ago-dic-2026/equipo-23-omnidock) | — |
 | 24 | **PinkGuard** | Pulsera visión e iluminación | Montoya Chávez Angel · Ríos López Jeremhy · Torres Romero Yoscar | [📁](semestres/ago-dic-2026/equipo-24-pinkguard) | CALIFICADO |
 | 25 | **PlayBracelet** | Brazalete interactivo de rehabilitación | Cuevas Miranda León · Rivera Romo Alejandro | [📁](semestres/ago-dic-2026/equipo-25-playbracelet) | — |
