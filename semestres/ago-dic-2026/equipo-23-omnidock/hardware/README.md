@@ -19,7 +19,7 @@ Las vistas de la carcasa armada y el diagrama 3D del cableado están en [`../med
 
 - **ESP32 DevKit V1** (control) y **Freenove ESP32-S3 CAM** (foto del billete por Wi-Fi).
 - **5 barreras infrarrojas** (LED IR negro de 5 mm + fototransistor transparente):
-  - 4 en el riel de monedas, entre las ventanas de $1, $2, $5 y $10 (GPIO 13, 14, 26, 33): LED con 100 Ω, receptor con 100 kΩ.
+  - 4 en el riel de monedas, entre las ventanas de $1, $2, $5 y $10 (GPIO 13, 14, 26, 34): LED con 100 Ω, receptor con 100 kΩ.
   - 1 en la ranura de billetes (GPIO 32, ADC): LED con 100 Ω, receptor con 10 kΩ y 100 nF.
 - **Motor TT + puente H L298N** (GPIO 18, 19, 21) para jalar o devolver el billete.
 - **3 LED blancos** para la foto (GPIO 23, prenden con 0).

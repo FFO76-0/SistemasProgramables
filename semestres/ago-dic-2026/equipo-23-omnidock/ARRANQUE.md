@@ -42,17 +42,22 @@ Espera unos 20 segundos: las dos placas se conectan solas a la zona móvil.
 
 ## 4. Arrancar el servidor y el dashboard
 
-En PowerShell, dentro de la carpeta `servidor`:
+**Doble clic en `INICIAR_OMNIDOCK.bat`** (en la carpeta del proyecto). O en PowerShell, dentro de la carpeta `servidor`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
 ```
 
 El script:
-1. enciende la zona móvil si estaba apagada;
-2. busca la cámara en la red y le pasa su IP al servidor;
-3. abre el dashboard (`interfaz/index.html`) en el navegador;
-4. arranca `mqtt_bridge.py`, con la IA y Firebase.
+1. revisa que Mosquitto esté corriendo y enciende la zona móvil si estaba apagada;
+2. busca la cámara en la red (hasta 40 s, mientras las placas se conectan) y le pasa su IP al servidor;
+3. cierra cualquier servidor anterior que siguiera abierto (dos a la vez se pisan el saldo);
+4. abre el dashboard (`interfaz/index.html`) en el navegador;
+5. arranca `mqtt_bridge.py`, con la IA y Firebase.
+
+Al conectarse, el dashboard muestra el saldo guardado y la etiqueta **"Firebase: Sincronizado OK"**. Mientras el servidor no arranca dice "$0" y "Firebase: Local": es solo el valor inicial de la página.
+
+![Dashboard funcionando](media/dashboard/dashboard_en_vivo.png)
 
 Sin internet (el saldo se guarda en el respaldo local):
 
@@ -73,6 +78,8 @@ powershell -ExecutionPolicy Bypass -File .\iniciar.ps1 -SoloBuscar
 | "No encontré la cámara" | Que tenga su LED encendido y su propia fuente. Desconéctala, vuelve a conectarla y corre el script con `-SoloBuscar`. Si con el USB de la laptop sí aparece, es su alimentación. |
 | Cada billete se devuelve con "Cámara sin conexión" | La cámara cambió de IP o se apagó. Detén el servidor (Ctrl+C) y vuelve a correr `iniciar.ps1`. |
 | El dashboard dice "Conectando…" | Que Mosquitto esté corriendo; recarga la página (F5). |
+| "Alerta: Firebase Caído" con internet | La llave de `servidor/credenciales_firebase.json` ya no vale: en Firebase → Configuración del proyecto → Cuentas de servicio → **Generar nueva clave privada**, y reemplaza el archivo. |
+| La ESP32 principal no aparece | Pudo conectarse a una red de respaldo de `config.py` en vez de la zona móvil: apaga esa red o presiona **EN**. |
 | La ESP32 no hace nada | Que la zona móvil esté encendida. Presiona **EN** en la ESP32. |
 | La ESP32 se reinicia sola (los LED blancos parpadean) | Le falta voltaje: debe recibir 4.8 V o más en VIN con el motor girando. |
 | La IA rechaza billetes buenos | Que la cámara no se haya movido. Si cambió de ángulo, hay que repetir las fotos y entrenar ([`servidor/ia/LEEME.md`](servidor/ia/LEEME.md)). |
