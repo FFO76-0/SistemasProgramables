@@ -30,4 +30,5 @@ for i in range(5):
     luz.value(0)
     print(i + 1, "apagados")
     time.sleep(2)
-print("Si no prendieron: revisa E-B-C del transistor y que los negativos de los LED vayan al colector.")
+print("Si no prendieron: 5 V -> 100 ohm -> positivos juntos; negativos juntos -> GPIO 23;")
+print("y en config.py LUZ_ENCENDIDA_EN_BAJO = True.")

@@ -253,8 +253,12 @@ class MotorTraccion:
         self.in2.value(0)
 
 class ReproductorDFPlayer:
+    DURACION_DEFAULT_MS = 1500  # para una pista de la que no se sabe cuánto dura
+
     def __init__(self, uart_id=1, tx_pin=27, rx_pin=25):
         self.uart = UART(uart_id, baudrate=9600, tx=tx_pin, rx=rx_pin)
+        self._cola = []           # [(pista, ms)] que faltan por sonar
+        self._siguiente_en = 0    # ticks_ms en que termina la pista que suena
         time.sleep(0.3)
         self.definir_volumen(26)
 
@@ -278,7 +282,31 @@ class ReproductorDFPlayer:
         """Reproduce /mp3/000N.mp3 por su NOMBRE (comando 0x12).
         El comando 0x03 tocaba el N-ésimo archivo en el orden en que se copiaron
         a la microSD, así que un audio podía sonar en lugar de otro."""
+        self._cola = []
+        self._tocar(numero_pista)
+
+    def _tocar(self, numero_pista):
         self._enviar_trama(0x12, (numero_pista >> 8) & 0xFF, numero_pista & 0xFF)
+
+    def reproducir_secuencia(self, pistas, duraciones_ms=None):
+        """Toca varias pistas seguidas (p. ej. "Retiraste" + "quinientos" + "treinta" + "pesos").
+        Se avanza por tiempo: el DFPlayer de la alcancía no avisa por UART cuando termina.
+        duraciones_ms las calcula el servidor midiendo cada MP3.
+        Hay que llamar a atender() en cada vuelta del programa para que avance."""
+        duraciones_ms = duraciones_ms or []
+        self._cola = [(int(p), int(duraciones_ms[i]) if i < len(duraciones_ms) else self.DURACION_DEFAULT_MS)
+                      for i, p in enumerate(pistas) if int(p) > 0]
+        if self._cola:
+            self._siguiente()
+
+    def _siguiente(self):
+        pista, ms = self._cola.pop(0)
+        self._tocar(pista)
+        self._siguiente_en = time.ticks_add(time.ticks_ms(), ms)
+
+    def atender(self):
+        if self._cola and time.ticks_diff(time.ticks_ms(), self._siguiente_en) >= 0:
+            self._siguiente()
 
 class LectorHuellaAS608:
     """Lector AS608. Cada respuesta se espera COMPLETA (encabezado + largo): con una

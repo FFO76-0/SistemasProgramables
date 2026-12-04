@@ -86,6 +86,7 @@ audio = ReproductorDFPlayer(uart_id=1, tx_pin=27, rx_pin=25)
 huella = LectorHuellaAS608(uart_id=2, tx_pin=5, rx_pin=4)
 
 MAPA_PISTAS_MONEDAS = {1: 1, 2: 2, 5: 3, 10: 4}
+PISTA_BOVEDA_ABIERTA = 14  # "Acceso autorizado... ingresa en la página el dinero que retiraste"
 estado_puerta_anterior = -1
 client = None
 wdt = None  # watchdog; se crea en main()
@@ -191,6 +192,12 @@ def revisar_cierre_automatico():
     elif time.ticks_diff(ahora, acceso["ts"]) > ESPERA_SIN_ABRIR_MS:
         servo_puerta.cerrar()
         print("[BOVEDA] Nadie abrió la puerta: seguro activado de nuevo.")
+        # el reed no cambió, así que nadie más avisa al dashboard que ya está cerrada
+        if client:
+            try:
+                client.publish(TOPIC_PUERTA_ESTADO, ujson.dumps({"abierta": False, "alerta": False}).encode())
+            except Exception:
+                pass
 
 def conectar_wifi():
     global WIFI_SSID, WIFI_PASS, MQTT_BROKER
@@ -245,7 +252,7 @@ def callback_mqtt(topic, msg):
     if topic == TOPIC_CMD_PUERTA:
         if comando == "OPEN":
             abrir_boveda()
-            audio.reproducir_pista(7)
+            audio.reproducir_pista(PISTA_BOVEDA_ABIERTA)
         elif comando == "CLOSE":
             # con la puerta abierta el brazo quedaría atravesado y la puerta ya no cerraría
             if reed_puerta.estado_crudo() == 1:
@@ -284,8 +291,12 @@ def callback_mqtt(topic, msg):
     elif topic == TOPIC_CMD_AUDIO:
         try:
             datos = ujson.loads(comando)
-            audio.reproducir_pista(int(datos.get("pista", 1)))
-        except ValueError:
+            if "pistas" in datos:
+                # frase armada, p. ej. el monto retirado; "ms" = duración de cada pista
+                audio.reproducir_secuencia(datos["pistas"], datos.get("ms"))
+            else:
+                audio.reproducir_pista(int(datos.get("pista", 1)))
+        except (ValueError, TypeError):
             pass
 
     elif topic == TOPIC_CMD_HUELLA:
@@ -403,7 +414,7 @@ def main():
                     if resultado_huella >= 0:
                         print(f"[HUELLA] Acceso autorizado a Usuario ID #{resultado_huella}")
                         abrir_boveda()
-                        audio.reproducir_pista(7)
+                        audio.reproducir_pista(PISTA_BOVEDA_ABIERTA)
                         if client:
                             client.publish(TOPIC_HUELLA, ujson.dumps({
                                 "id": resultado_huella,
@@ -435,6 +446,7 @@ def main():
 
             revisar_cierre_automatico()
             revisar_motor()
+            audio.atender()
             if luz_manual["hasta"] is not None and time.ticks_diff(time.ticks_ms(), luz_manual["hasta"]) >= 0:
                 luz_manual["hasta"] = None
                 if not billete["activo"]:

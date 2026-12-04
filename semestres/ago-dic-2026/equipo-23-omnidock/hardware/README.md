@@ -9,7 +9,6 @@
 | Archivo | Qué tiene |
 |---|---|
 | [`esquematico.png`](esquematico.png) | Diagrama de conexiones: cada componente, su GPIO, los rieles de 5 V / 3.3 V / GND y los capacitores |
-| [`GuiaConexion.md`](GuiaConexion.md) | Conexión etapa por etapa y qué debe marcar el multímetro en cada punto |
 | [`InstruccionesArmado.md`](InstruccionesArmado.md) | Armado piso por piso dentro de la carcasa (P1 → P4) |
 | [`stl/`](stl/) | Las 8 piezas de la carcasa listas para imprimir y su guía de impresión |
 

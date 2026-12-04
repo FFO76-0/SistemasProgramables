@@ -25,8 +25,9 @@ if (-not $mosq) {
 & (Join-Path $PSScriptRoot "zona_movil.ps1")
 
 function Probar-Camara($ip) {
-    $bytes = & curl.exe -s -m 3 -o NUL -w "%{size_download}" "http://$ip/capture"
-    return ([int]$bytes -ge 38400)
+    # Basta el encabezado X-Formato: llega aunque el Wi-Fi este lento y la foto tarde.
+    $cab = & curl.exe -s -m 3 -D - -o NUL "http://$ip/capture" 2>$null
+    return [bool]($cab -match 'X-Formato')
 }
 
 # 1) Lo mas rapido: la zona movil anota cada equipo conectado; se prueba solo a esos.
