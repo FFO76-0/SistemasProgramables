@@ -54,10 +54,10 @@ problemas reales de **inclusión social y computación cognitiva**, integrando:
 
 | # | Proyecto | Descripción | Integrantes | Carpeta | Video |
 |---|---------|-------------|-------------|---------|-------|
-| 12 | **AuraBot** | Monitoreo Ergonómico | Barroso García Braulio · Sandoval Cuevas Pedro · Taboada Ramírez Salvador | [📁](semestres/ago-dic-2026/equipo-12-aurabot) | — |
-| 13 | **BikeSafe** | Bici estacionamiento inteligente | Sandoval Cabrera Oscar · Talamantes Santiago Diego | [📁](semestres/ago-dic-2026/equipo-13-bikesafe) | — |
+| 12 | **AuraBot** | Monitoreo Ergonómico | Barroso García Braulio · Sandoval Cuevas Pedro · Taboada Ramírez Salvador | [📁](semestres/ago-dic-2026/equipo-12-aurabot) | Entregado |
+| 13 | **BikeSafe** | Bici estacionamiento inteligente | Sandoval Cabrera Oscar · Talamantes Santiago Diego | [📁](semestres/ago-dic-2026/equipo-13-bikesafe) | Entregado |
 | 14 | **EcoClasifica** | Basurero inteligente | Tiquet Andrade Ariel · Torres Rodríguez Franco | [📁](semestres/ago-dic-2026/equipo-14-ecoclasifica) | Entregado |
-| 15 | **ElfFactory** | Villa navideña | Espinoza Ramírez Luis · Ramírez Bravo Fátima · Rodríguez Pérez Eduardo | [📁](semestres/ago-dic-2026/equipo-15-elffactory) | Se requiere hacer PR y muestra de avances |
+| 15 | **ElfFactory** | Villa navideña | Espinoza Ramírez Luis · Ramírez Bravo Fátima · Rodríguez Pérez Eduardo | [📁](semestres/ago-dic-2026/equipo-15-elffactory) | No entregaron |
 | 16 | **MARC5** | Manipulador 5 ejes | Hernández Hernández José Manuel · Sepúlveda Becerra Frida · Silva Sánchez Enrique | [📁](semestres/ago-dic-2026/equipo-16-marc5) | Entregado |
 | 17 | **PIE DIAFOOT** | Detección de pie diabético | Ángeles Pérez Danna · López Estrada Andrea · Moreno Gómez Geovanni | [📁](semestres/ago-dic-2026/equipo-17-piediadiafoot) | CALIFICADO |
 | 18 | **SIPME** | Préstamo material electrónico | Ramírez Ramos Christian · Salcedo Olivares Fernando · Sánchez Arista Diego | [📁](semestres/ago-dic-2026/equipo-18-sipme) | CALIFICADO |
@@ -68,10 +68,10 @@ problemas reales de **inclusión social y computación cognitiva**, integrando:
 
 | # | Proyecto | Descripción | Integrantes | Carpeta | Video |
 |---|---------|-------------|-------------|---------|-------|
-| 21 | **K9 Rescue Cam** | Perchera de exploración canina | Lagos Guerrero Monserrat · Vargas Martínez Ian | [📁](semestres/ago-dic-2026/equipo-21-k9rescuecam) | — |
-| 22 | **MeowGuard** | Control ratones y cucarachas | Moreno Torres Mónica · Niño Cabrera Leonardo | [📁](semestres/ago-dic-2026/equipo-22-meowguard) | — |
+| 21 | **K9 Rescue Cam** | Perchera de exploración canina | Lagos Guerrero Monserrat · Vargas Martínez Ian | [📁](semestres/ago-dic-2026/equipo-21-k9rescuecam) | ENTREGADO |
+| 22 | **MeowGuard** | Control ratones y cucarachas | Moreno Torres Mónica · Niño Cabrera Leonardo | [📁](semestres/ago-dic-2026/equipo-22-meowguard) | CALIFICADO |
 | 23 | **OmniDock** | Alcancía biométrica discapacidad visual | Domínguez Zendejas Israel · Fernández Olmos Jesús · Rocha Manzano Emilio | [📁](semestres/ago-dic-2026/equipo-23-omnidock) | — |
-| 24 | **PinkGuard** | Pulsera visión e iluminación | Montoya Chávez Angel · Ríos López Jeremhy · Torres Romero Yoscar | [📁](semestres/ago-dic-2026/equipo-24-pinkguard) | Entregado |
+| 24 | **PinkGuard** | Pulsera visión e iluminación | Montoya Chávez Angel · Ríos López Jeremhy · Torres Romero Yoscar | [📁](semestres/ago-dic-2026/equipo-24-pinkguard) | CALIFICADO |
 | 25 | **PlayBracelet** | Brazalete interactivo de rehabilitación | Cuevas Miranda León · Rivera Romo Alejandro | [📁](semestres/ago-dic-2026/equipo-25-playbracelet) | — |
 | 26 | **TremorControl AI** | Cubierto estabilizador Parkinson | Flores Rodríguez Jorge · Ramírez López Brandon | [📁](semestres/ago-dic-2026/equipo-26-tremorcontrol-ai) | Se requiere hacer PR |
 
