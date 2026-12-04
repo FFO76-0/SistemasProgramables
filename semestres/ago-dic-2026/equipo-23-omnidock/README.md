@@ -250,7 +250,7 @@ Dashboard de **alto contraste y lectura sencilla** ubicado en `interfaz/index.ht
 
 ## 🎥 Demostración
 
-**Video de demostración (YouTube):** [▶️ Canal Oficial OmniDock](https://youtube.com/@omnidock_sistemasprogramables?si=SbqNf1KXrRyeVOAZ)
+**Video de demostración (YouTube):** [▶️ Video Demostrativo OmniDock](https://youtu.be/RBIDb5854AY?si=1kri7ZHZFzg97akt)
 
 ### Fotos del prototipo final
 
